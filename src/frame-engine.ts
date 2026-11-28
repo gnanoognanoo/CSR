@@ -34,7 +34,7 @@ export class FrameEngine {
     if (!reduced) this.scheduleWarm(0, 0, 24);
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.25 : 1.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.0 : 1.25);
     this.width = window.innerWidth; this.height = window.innerHeight;
     this.canvas.width = Math.round(this.width * dpr); this.canvas.height = Math.round(this.height * dpr);
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -42,12 +42,15 @@ export class FrameEngine {
   }
   update(scene: number, progress: number) {
     const nextFrame = this.reduced ? 0 : frameAt(progress, sequences[scene].count, this.step);
+    const nextBlend = this.reduced || scene === 4 ? 0 : clamp((progress - .93) / .07, 0, 1);
     const changed = scene !== this.scene;
-    this.scene = scene; this.frame = nextFrame;
+    if (!changed && nextFrame === this.frame && Math.abs(nextBlend - this.blend) < 0.005) {
+      return;
+    }
+    this.scene = scene; this.frame = nextFrame; this.blend = nextBlend;
     // Drop stale urgent work when scrubbing quickly. The latest target must not
     // sit behind requests accumulated while the network was slower than scroll.
     this.queue = this.queue.filter(job => job.priority < 60 || (job.scene === scene && Math.abs(job.frame - nextFrame) <= 12) || (job.scene === scene + 1 && job.frame === 0));
-    this.blend = this.reduced || scene === 4 ? 0 : clamp((progress - .93) / .07, 0, 1);
     if (changed) {
       this.queue = this.queue.filter(j => Math.abs(j.scene - scene) <= 1);
       this.trim(); this.lastDraw = '';
@@ -55,8 +58,8 @@ export class FrameEngine {
     this.request(scene, nextFrame, 100);
     if (!this.reduced) {
       for (let i = 1; i <= 5; i++) {
-        this.request(scene, Math.min(sequences[scene].count - 1, nextFrame + i * this.step), 70 - i);
-        this.request(scene, Math.max(0, nextFrame - i * this.step), 65 - i);
+        this.request(scene, Math.min(sequences[scene].count - 1, nextFrame + i * this.step), 55 - i);
+        this.request(scene, Math.max(0, nextFrame - i * this.step), 50 - i);
       }
       this.scheduleWarm(scene, nextFrame, 28);
       if (progress > .55 && scene < 4) this.scheduleWarm(scene + 1, 0, 20);
@@ -99,7 +102,7 @@ export class FrameEngine {
         .then(async blob => {
           if (this.disposed) return;
           this.blobs.set(job.key, blob); this.trim();
-          if (job.priority >= 60 || (job.scene === this.scene && Math.abs(job.frame - this.frame) < 12)) await this.decode(job.key);
+          if (job.priority >= 60 || (job.scene === this.scene && Math.abs(job.frame - this.frame) <= 2 * this.step)) await this.decode(job.key);
         })
         .catch(() => {
           if (!this.disposed) {
@@ -139,9 +142,33 @@ export class FrameEngine {
     }
   }
   private closest(scene: number, frame: number): [string, Bitmap] | undefined {
-    const exact = this.decoded.get(`${scene}:${frame}`); if (exact) return [`${scene}:${frame}`, exact];
-    let best: [string, Bitmap] | undefined; let distance = Infinity;
-    this.decoded.forEach((image, key) => { const [s, f] = key.split(':').map(Number); if (s === scene && Math.abs(f - frame) < distance) { distance = Math.abs(f - frame); best = [key, image]; } });
+    const exactKey = `${scene}:${frame}`;
+    const exact = this.decoded.get(exactKey);
+    if (exact) return [exactKey, exact];
+
+    for (let delta = this.step; delta <= 24; delta += this.step) {
+      const upKey = `${scene}:${frame + delta}`;
+      const up = this.decoded.get(upKey);
+      if (up) return [upKey, up];
+      const downKey = `${scene}:${frame - delta}`;
+      const down = this.decoded.get(downKey);
+      if (down) return [downKey, down];
+    }
+
+    let best: [string, Bitmap] | undefined;
+    let distance = Infinity;
+    this.decoded.forEach((image, key) => {
+      const idx = key.indexOf(':');
+      const s = Number(key.slice(0, idx));
+      if (s === scene) {
+        const f = Number(key.slice(idx + 1));
+        const dist = Math.abs(f - frame);
+        if (dist < distance) {
+          distance = dist;
+          best = [key, image];
+        }
+      }
+    });
     return best;
   }
   private cover(image: Bitmap, scene: number) {

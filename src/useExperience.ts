@@ -44,9 +44,11 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
 
     if (!reduced) {
       lenis = new Lenis({
-        duration: 1.0,
+        duration: 0.8,
         easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.5,
         syncTouch: false,
         anchors: true,
       });
@@ -57,6 +59,10 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     }
 
     const chapters = Array.from(element.querySelectorAll<HTMLElement>('[data-chapter]'));
+    const processScaleSpans = Array.from(element.querySelectorAll<HTMLElement>('.process-scale > span'));
+    const navLinks = Array.from(document.querySelectorAll<HTMLElement>('.chapter-nav a'));
+    let activeChapter = -1;
+    let activeScaleStep = -1;
 
     const ctx = gsap.context(() => {
       if (!reduced) {
@@ -72,12 +78,24 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
 
       chapters.forEach((section, index) => {
         const update = (progress: number) => {
-          setChapter(index);
+          if (activeChapter !== index) {
+            activeChapter = index;
+            setChapter(index);
+            navLinks.forEach((link, i) => {
+              link.classList.toggle('current', i === index);
+              if (i === index) link.setAttribute('aria-current', 'step');
+              else link.removeAttribute('aria-current');
+            });
+          }
           engine?.update(index, progress);
-          if (index === 1) {
-            element.querySelectorAll('.process-scale > span').forEach((node, i) =>
-              node.classList.toggle('is-active', i === Math.min(4, Math.floor(progress * 5)))
-            );
+          if (index === 1 && processScaleSpans.length) {
+            const activeStep = Math.min(4, Math.floor(progress * 5));
+            if (activeScaleStep !== activeStep) {
+              activeScaleStep = activeStep;
+              processScaleSpans.forEach((node, i) =>
+                node.classList.toggle('is-active', i === activeStep)
+              );
+            }
           }
         };
 
@@ -115,12 +133,13 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
                 trigger: node,
                 start: 'top 92%',
                 toggleActions: 'play none none reverse',
+                fastScrollEnd: true,
               },
             }
           );
         });
 
-        // Parallax with 0.6s scrub dampening prevents micro-stutters with Lenis
+        // Parallax locked to Lenis smooth scroll without lagging/dragging delay
         element.querySelectorAll<HTMLElement>('[data-parallax]').forEach(node => {
           const distance = Number(node.dataset.parallax) || 40;
           gsap.fromTo(
@@ -134,7 +153,7 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
                 trigger: node.closest('.story-beat') || node,
                 start: 'top bottom',
                 end: 'bottom top',
-                scrub: 0.6,
+                scrub: true,
               },
             }
           );
