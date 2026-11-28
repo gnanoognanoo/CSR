@@ -34,10 +34,11 @@ export class FrameEngine {
     if (!reduced) this.scheduleWarm(0, 0, 24);
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.0 : 1.25);
+    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.0 : 1.15);
     this.width = window.innerWidth; this.height = window.innerHeight;
     this.canvas.width = Math.round(this.width * dpr); this.canvas.height = Math.round(this.height * dpr);
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.context.imageSmoothingQuality = 'medium';
     this.lastDraw = ''; this.drawSoon();
   }
   update(scene: number, progress: number) {
@@ -183,7 +184,11 @@ export class FrameEngine {
   private cover(image: Bitmap, scene: number) {
     const scale = Math.max(this.width / image.width, this.height / image.height);
     const w = image.width * scale, h = image.height * scale;
-    this.context.drawImage(image, (this.width - w) * sequences[scene].focal, (this.height - h) * .5, w, h);
+    const dx = Math.round((this.width - w) * sequences[scene].focal);
+    const dy = Math.round((this.height - h) * .5);
+    const dw = Math.round(w);
+    const dh = Math.round(h);
+    this.context.drawImage(image, dx, dy, dw, dh);
   }
   private drawSoon() {
     if (this.raf || this.disposed) return;

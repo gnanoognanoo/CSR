@@ -44,11 +44,11 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
 
     if (!reduced) {
       lenis = new Lenis({
-        duration: 0.6,
+        duration: 0.35,
         easing: (t: number) => 1 - Math.pow(1 - t, 3),
         smoothWheel: true,
-        wheelMultiplier: 1.15,
-        touchMultiplier: 1.2,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.0,
         syncTouch: false,
         anchors: true,
       });
@@ -161,10 +161,10 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     );
     chapters.forEach(section => observer.observe(section));
 
-    let layoutFrame = 0;
+    let layoutTimer: ReturnType<typeof setTimeout> | undefined;
     const layoutObserver = new ResizeObserver(() => {
-      cancelAnimationFrame(layoutFrame);
-      layoutFrame = requestAnimationFrame(() => ScrollTrigger.refresh());
+      clearTimeout(layoutTimer);
+      layoutTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
     });
     chapters.forEach(section => layoutObserver.observe(section));
 
@@ -180,28 +180,23 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     const resize = () => engine?.resize();
     window.addEventListener('resize', resize);
 
-    // Optimized mouse parallax using gsap.quickTo to eliminate DOM querying and tween creation on pointermove
-    const cinemaCanvas = element.querySelector('.cinema canvas');
+    // Optimized hero typography depth without translating the active canvas layer
     const heroContent = element.querySelector('.hero-content');
     const heroAnnot = element.querySelector('.hero-annotation');
 
-    const qCanvasX = cinemaCanvas ? gsap.quickTo(cinemaCanvas, 'x', { duration: 1.3, ease: 'power2.out', force3D: true }) : null;
-    const qCanvasY = cinemaCanvas ? gsap.quickTo(cinemaCanvas, 'y', { duration: 1.3, ease: 'power2.out', force3D: true }) : null;
-    const qHeroX = heroContent ? gsap.quickTo(heroContent, 'x', { duration: 1.5, ease: 'power2.out', force3D: true }) : null;
-    const qHeroY = heroContent ? gsap.quickTo(heroContent, 'y', { duration: 1.5, ease: 'power2.out', force3D: true }) : null;
-    const qAnnotX = heroAnnot ? gsap.quickTo(heroAnnot, 'x', { duration: 1.6, ease: 'power2.out', force3D: true }) : null;
-    const qAnnotY = heroAnnot ? gsap.quickTo(heroAnnot, 'y', { duration: 1.6, ease: 'power2.out', force3D: true }) : null;
+    const qHeroX = heroContent ? gsap.quickTo(heroContent, 'x', { duration: 1.2, ease: 'power2.out', force3D: true }) : null;
+    const qHeroY = heroContent ? gsap.quickTo(heroContent, 'y', { duration: 1.2, ease: 'power2.out', force3D: true }) : null;
+    const qAnnotX = heroAnnot ? gsap.quickTo(heroAnnot, 'x', { duration: 1.4, ease: 'power2.out', force3D: true }) : null;
+    const qAnnotY = heroAnnot ? gsap.quickTo(heroAnnot, 'y', { duration: 1.4, ease: 'power2.out', force3D: true }) : null;
 
     const mouse = (event: PointerEvent) => {
-      if (reduced || mobile || event.pointerType !== 'mouse') return;
+      if (reduced || mobile || event.pointerType !== 'mouse' || window.scrollY > window.innerHeight) return;
       const nx = event.clientX / window.innerWidth - 0.5;
       const ny = event.clientY / window.innerHeight - 0.5;
-      qCanvasX?.(nx * 12);
-      qCanvasY?.(ny * 12);
-      qHeroX?.(nx * 18);
-      qHeroY?.(ny * 18);
-      qAnnotX?.(nx * 32);
-      qAnnotY?.(ny * 32);
+      qHeroX?.(nx * 14);
+      qHeroY?.(ny * 14);
+      qAnnotX?.(nx * 24);
+      qAnnotY?.(ny * 24);
     };
     window.addEventListener('pointermove', mouse, { passive: true });
 
@@ -209,13 +204,13 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
 
     return () => {
       clearTimeout(timeout);
+      clearTimeout(layoutTimer);
       cancelAnimationFrame(refresh);
-      cancelAnimationFrame(layoutFrame);
       layoutObserver.disconnect();
       ctx.revert();
       ScrollTrigger.getAll().forEach(t => t.kill());
       observer.disconnect();
-      gsap.killTweensOf('.cinema canvas, .hero-content, .hero-annotation');
+      gsap.killTweensOf('.hero-content, .hero-annotation');
       engine?.destroy();
       lenis?.destroy();
       gsap.ticker.remove(ticker);
