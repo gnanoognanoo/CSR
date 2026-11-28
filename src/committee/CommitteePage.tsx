@@ -299,6 +299,7 @@ export default function CommitteePage() {
   const [hover, setHover] = useState<MemberHoverState | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
+  const [stageVisible, setStageVisible] = useState(true);
   const [dragging, setDragging] = useState(false);
   const [pointer, setPointer] = useState({ x: 0, y: 0 });
   const [hubMotion] = useState(createHubMotionController);
@@ -370,6 +371,27 @@ export default function CommitteePage() {
     const state = current.current;
     changeDataset(state.orbitLeaders, nextCapacity, wrapMemberIndex(state.focusStep, state.orbitLeaders.length));
   }, [compact, changeDataset]);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setStageVisible(entry.isIntersecting);
+      },
+      { rootMargin: '100px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    physics.pause(Boolean(profile) || transitionPending.current || !stageVisible);
+  }, [physics, profile, stageVisible]);
+
+  useEffect(() => {
+    hubMotion.pause(Boolean(profile) || dragging || transition === 0 || !stageVisible);
+  }, [hubMotion, profile, dragging, transition, stageVisible]);
 
   const selectTier = (id: 'all' | 'founding' | 'board' | 'council') => {
     setQuery('');
@@ -742,6 +764,7 @@ export default function CommitteePage() {
                       onFrame={positionControls}
                       onReady={sceneLoaded}
                       onFailure={sceneUnavailable}
+                      paused={!stageVisible || Boolean(profile)}
                     />
                   </Suspense>
                 </CommitteeSceneBoundary>

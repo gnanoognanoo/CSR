@@ -32,6 +32,7 @@ export interface MemberOrbitSceneProps {
   onFrame: (rotation: number, width: number, height: number, positions: MemberScreenPosition[]) => void
   onReady?: () => void
   onFailure?: () => void
+  paused?: boolean
 }
 
 /** Surface graphics only: member identity is sharp, accessible live DOM text. */
@@ -261,6 +262,7 @@ function MemberMotion({ scene, visibility }: { scene: MemberOrbitSceneProps; vis
     return () => canvas.removeEventListener('webglcontextlost', lost)
   }, [gl, scene.onReady, scene.onFailure])
   useFrame((state, delta) => {
+    if (scene.paused) return
     const blend = scene.reducedMotion ? 1 : 1 - Math.exp(-Math.min(delta, .1) * 13)
     visibility.current += (scene.transition - visibility.current) * blend
     scene.physics.tick(delta)
@@ -296,7 +298,12 @@ export default function MemberOrbitScene(scene: MemberOrbitSceneProps) {
   const shadowTexture = useMemo(badgeShadowTexture, [])
   useEffect(() => () => { shadowTexture.dispose() }, [shadowTexture])
   return <MemberSceneBoundary onFailure={scene.onFailure}>
-    <Canvas camera={{ position: [0, 0, MEMBER_CAMERA_Z], fov: 31, near: .1, far: 80 }} dpr={scene.compact ? [1, 1.35] : [1, 1.6]} gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}>
+    <Canvas
+      frameloop={scene.paused ? 'never' : 'always'}
+      camera={{ position: [0, 0, MEMBER_CAMERA_Z], fov: 31, near: .1, far: 80 }}
+      dpr={scene.compact ? [1, 1.35] : [1, 1.6]}
+      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+    >
       <ambientLight intensity={.38} />
       <hemisphereLight args={['#FFFFFF', '#8FA3B8', .55]} />
       <directionalLight position={[-8, 10, 14]} color="#FFFFFF" intensity={2.1} />

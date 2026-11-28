@@ -10,7 +10,7 @@ import { getProjectSlots, PROJECT_SLOT_COUNT, type ProjectSlot } from './project
 import { getProjectPreviewCrop, getProjectPreviewLayout, PROJECT_PREVIEW_ACTIVE_SCALE, PROJECT_PREVIEW_FRONT_LIFT } from './project-preview'
 import type { HubMotionController } from './hub-motion'
 
-type OrbitSceneProps = DivisionModelsProps & { hubMotion: HubMotionController }
+type OrbitSceneProps = DivisionModelsProps & { hubMotion: HubMotionController; paused?: boolean }
 
 function CameraPerspective() {
   const { camera, size } = useThree()
@@ -23,7 +23,7 @@ function CameraPerspective() {
   return null
 }
 
-function MotionFrame({ modelMotion, modelEmphasis, modelHoverIndex, selectedDivision, projectPhysics, hubMotion, reducedMotion, onFrame, onReady, onFailure }: OrbitSceneProps) {
+function MotionFrame({ modelMotion, modelEmphasis, modelHoverIndex, selectedDivision, projectPhysics, hubMotion, reducedMotion, onFrame, onReady, onFailure, paused }: OrbitSceneProps) {
   const { gl } = useThree()
   useEffect(() => {
     onReady?.()
@@ -38,6 +38,7 @@ function MotionFrame({ modelMotion, modelEmphasis, modelHoverIndex, selectedDivi
     }
   }, [gl, onReady, onFailure])
   useFrame(({ size }, delta) => {
+    if (paused) return
     projectPhysics.tick(delta)
     modelMotion.tick(delta, reducedMotion)
     hubMotion.tick(document.hidden ? 0 : delta, reducedMotion)
@@ -452,7 +453,7 @@ export default function OrbitScene(props: OrbitSceneProps) {
       <Canvas camera={{ position: [0, 0, ORBIT_CAMERA_Z], fov: ORBIT_CAMERA_FOV, near: .1, far: 50 }}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'auto' }}
         resize={{ scroll: false, debounce: 0 }} shadows={props.compact ? false : { type: PCFSoftShadowMap }}
-        dpr={props.compact ? 1 : [1, 1.5]} frameloop="always"
+        dpr={props.compact ? 1 : [1, 1.5]} frameloop={props.paused ? 'never' : 'always'}
         gl={{ alpha: true, antialias: !props.compact, powerPreference: 'low-power' }} fallback={null}>
         <CameraPerspective />
         <MotionFrame {...sceneProps} />
