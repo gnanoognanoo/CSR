@@ -132,12 +132,21 @@ export class FrameEngine {
     finally { this.decoding.delete(key); }
   }
   private trim() {
-    const distance = (key: string) => { const [s, f] = key.split(':').map(Number); if (s === this.scene + 1 && f === 0) return -1; return Math.abs(s - this.scene) * 500 + Math.abs(f - this.frame); };
     for (const [map, max] of [[this.blobs, this.mobile ? 160 : 300], [this.decoded, this.mobile ? 18 : 24]] as const) {
       if (map.size <= max) continue;
-      const keys = [...map.keys()].sort((a, b) => distance(b) - distance(a));
-      for (const key of keys.slice(0, map.size - max)) {
-        const value = map.get(key); if (value && 'close' in value) value.close(); map.delete(key);
+      const scored: { key: string; dist: number }[] = [];
+      for (const key of map.keys()) {
+        const idx = key.indexOf(':');
+        const s = Number(key.slice(0, idx));
+        const f = Number(key.slice(idx + 1));
+        const dist = (s === this.scene + 1 && f === 0) ? -1 : Math.abs(s - this.scene) * 500 + Math.abs(f - this.frame);
+        scored.push({ key, dist });
+      }
+      scored.sort((a, b) => b.dist - a.dist);
+      for (const item of scored.slice(0, map.size - max)) {
+        const value = map.get(item.key);
+        if (value && 'close' in value) value.close();
+        map.delete(item.key);
       }
     }
   }

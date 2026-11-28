@@ -44,18 +44,18 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
 
     if (!reduced) {
       lenis = new Lenis({
-        duration: 0.8,
-        easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        duration: 0.6,
+        easing: (t: number) => 1 - Math.pow(1 - t, 3),
         smoothWheel: true,
-        wheelMultiplier: 1.0,
-        touchMultiplier: 1.5,
+        wheelMultiplier: 1.15,
+        touchMultiplier: 1.2,
         syncTouch: false,
         anchors: true,
       });
 
       lenis.on('scroll', ScrollTrigger.update);
       gsap.ticker.add(ticker);
-      gsap.ticker.lagSmoothing(0);
+      gsap.ticker.lagSmoothing(500, 33);
     }
 
     const chapters = Array.from(element.querySelectorAll<HTMLElement>('[data-chapter]'));
@@ -65,16 +65,7 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     let activeScaleStep = -1;
 
     const ctx = gsap.context(() => {
-      if (!reduced) {
-        ScrollTrigger.create({
-          trigger: element,
-          start: 'top top',
-          end: 'bottom bottom',
-          pin: element.querySelector('.cinema'),
-          pinSpacing: false,
-          anticipatePin: 1,
-        });
-      }
+      // Background cinema canvas is pinned natively with CSS sticky to prevent JS pin-spacer jitter
 
       chapters.forEach((section, index) => {
         const update = (progress: number) => {
@@ -139,9 +130,10 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
           );
         });
 
-        // Parallax locked to Lenis smooth scroll without lagging/dragging delay
+        // Parallax locked to Lenis smooth scroll; skip imperceptible micro-parallax to reduce active ScrollTrigger scrubs
         element.querySelectorAll<HTMLElement>('[data-parallax]').forEach(node => {
           const distance = Number(node.dataset.parallax) || 40;
+          if (distance < 30) return;
           gsap.fromTo(
             node,
             { y: 15 },
@@ -221,6 +213,7 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       cancelAnimationFrame(layoutFrame);
       layoutObserver.disconnect();
       ctx.revert();
+      ScrollTrigger.getAll().forEach(t => t.kill());
       observer.disconnect();
       gsap.killTweensOf('.cinema canvas, .hero-content, .hero-annotation');
       engine?.destroy();
