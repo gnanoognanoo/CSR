@@ -34,7 +34,7 @@ export class FrameEngine {
     if (!reduced) this.scheduleWarm(0, 0, 24);
   }
   resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, this.mobile ? 1.0 : 1.15);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.0);
     this.width = window.innerWidth; this.height = window.innerHeight;
     this.canvas.width = Math.round(this.width * dpr); this.canvas.height = Math.round(this.height * dpr);
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -58,10 +58,10 @@ export class FrameEngine {
     }
     this.request(scene, nextFrame, 100);
     if (!this.reduced) {
-      for (let i = 1; i <= 5; i++) {
+      for (let i = 1; i <= 3; i++) {
         this.request(scene, Math.min(sequences[scene].count - 1, nextFrame + i * this.step), 55 - i);
-        this.request(scene, Math.max(0, nextFrame - i * this.step), 50 - i);
       }
+      this.request(scene, Math.max(0, nextFrame - this.step), 48);
       this.scheduleWarm(scene, nextFrame, 28);
       if (progress > .55 && scene < 4) this.scheduleWarm(scene + 1, 0, 20);
     }
@@ -120,7 +120,10 @@ export class FrameEngine {
     this.decoding.add(key);
     try {
       let bitmap: Bitmap;
-      if ('createImageBitmap' in window) bitmap = await createImageBitmap(blob);
+      if ('createImageBitmap' in window) {
+        const targetWidth = Math.min(1280, Math.max(640, this.canvas.width || 1280));
+        bitmap = await createImageBitmap(blob, { resizeWidth: targetWidth, resizeQuality: 'medium' });
+      }
       else {
         const url = URL.createObjectURL(blob); const img = new Image();
         try { img.src = url; await img.decode(); bitmap = img; } finally { URL.revokeObjectURL(url); }
@@ -201,7 +204,8 @@ export class FrameEngine {
       const start = performance.now();
       this.context.globalAlpha = 1; this.cover(current[1], this.scene);
       if (next) { this.context.globalAlpha = this.blend; this.cover(next[1], this.scene + 1); this.context.globalAlpha = 1; }
-      this.canvas.dataset.frame = current[0]; this.lastDraw = signature;
+      if (!this.canvas.dataset.frame) this.canvas.dataset.frame = current[0];
+      this.lastDraw = signature;
       if (performance.now() - start > 18) this.slowDraws++;
       if (this.slowDraws > 10) this.step = 2;
     });

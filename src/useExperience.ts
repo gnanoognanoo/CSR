@@ -1,7 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import Lenis from 'lenis';
 import { FrameEngine } from './frame-engine';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -24,7 +23,6 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     const element = root.current;
     const mobile = matchMedia('(max-width: 760px)').matches;
     let engine: FrameEngine | undefined;
-    let lenis: Lenis | undefined;
 
     if (!reduced) {
       engine = new FrameEngine(canvas.current, mobile, false, ok => {
@@ -38,35 +36,47 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     // Never block navigation or content for a stalled connection.
     const timeout = setTimeout(() => { setReady(true); }, 4500);
 
-    const ticker = (time: number) => {
-      lenis?.raf(time * 1000);
-    };
-
-    if (!reduced) {
-      lenis = new Lenis({
-        duration: 0.35,
-        easing: (t: number) => 1 - Math.pow(1 - t, 3),
-        smoothWheel: true,
-        wheelMultiplier: 1.0,
-        touchMultiplier: 1.0,
-        syncTouch: false,
-        anchors: true,
-      });
-
-      lenis.on('scroll', ScrollTrigger.update);
-      gsap.ticker.add(ticker);
-      gsap.ticker.lagSmoothing(500, 33);
-    }
-
     const chapters = Array.from(element.querySelectorAll<HTMLElement>('[data-chapter]'));
     const processScaleSpans = Array.from(element.querySelectorAll<HTMLElement>('.process-scale > span'));
     const navLinks = Array.from(document.querySelectorAll<HTMLElement>('.chapter-nav a'));
+    const revealNodes = Array.from(element.querySelectorAll<HTMLElement>('[data-reveal]'));
     let activeChapter = -1;
     let activeScaleStep = -1;
 
-    const ctx = gsap.context(() => {
-      // Background cinema canvas is pinned natively with CSS sticky to prevent JS pin-spacer jitter
+    // Native compositor-thread scrolling with zero wheel hijacking.
+    // Smooth-scroll in-page anchor links natively.
+    const onAnchorClick = (event: MouseEvent) => {
+      const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!anchor) return;
+      const id = anchor.getAttribute('href')?.slice(1);
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (!target) return;
+      event.preventDefault();
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    };
+    element.addEventListener('click', onAnchorClick);
 
+    // Single lightweight IntersectionObserver for [data-reveal] instead of 35+ GSAP ScrollTriggers.
+    let revealObserver: IntersectionObserver | undefined;
+    if (!reduced && 'IntersectionObserver' in window) {
+      revealObserver = new IntersectionObserver(
+        entries => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-revealed');
+              revealObserver?.unobserve(entry.target);
+            }
+          }
+        },
+        { rootMargin: '0px 0px -6% 0px', threshold: 0.05 }
+      );
+      revealNodes.forEach(node => revealObserver!.observe(node));
+    } else {
+      revealNodes.forEach(node => node.classList.add('is-revealed'));
+    }
+
+    const ctx = gsap.context(() => {
       chapters.forEach((section, index) => {
         const update = (progress: number) => {
           if (activeChapter !== index) {
@@ -102,43 +112,21 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       });
 
       if (!reduced) {
-        // GPU transform/opacity animation avoids layout thrashing from letter-spacing
         gsap.fromTo(
           '.hero-title',
           { opacity: 0.4, y: 15 },
-          { opacity: 1, y: 0, duration: 1.1, ease: 'power2.out', force3D: true }
+          { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', force3D: true }
         );
 
-        // Smooth reveal on entry with hardware acceleration
-        element.querySelectorAll<HTMLElement>('[data-reveal]').forEach(node => {
-          gsap.fromTo(
-            node,
-            { y: mobile ? 16 : 28, opacity: 0.15 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.75,
-              ease: 'power2.out',
-              force3D: true,
-              scrollTrigger: {
-                trigger: node,
-                start: 'top 92%',
-                toggleActions: 'play none none reverse',
-                fastScrollEnd: true,
-              },
-            }
-          );
-        });
-
-        // Parallax locked to Lenis smooth scroll; skip imperceptible micro-parallax to reduce active ScrollTrigger scrubs
+        // Only major headings/stats use scrubbed GPU parallax; skip small micro-shifts
         element.querySelectorAll<HTMLElement>('[data-parallax]').forEach(node => {
           const distance = Number(node.dataset.parallax) || 40;
-          if (distance < 30) return;
+          if (distance < 35) return;
           gsap.fromTo(
             node,
-            { y: 15 },
+            { y: 12 },
             {
-              y: -distance,
+              y: -Math.round(distance * 0.7),
               ease: 'none',
               force3D: true,
               scrollTrigger: {
@@ -157,48 +145,25 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       entries => entries.forEach(entry => {
         if (entry.isIntersecting) engine?.prefetch(Number((entry.target as HTMLElement).dataset.chapter));
       }),
-      { rootMargin: '150px' }
+      { rootMargin: '250px' }
     );
     chapters.forEach(section => observer.observe(section));
 
     let layoutTimer: ReturnType<typeof setTimeout> | undefined;
     const layoutObserver = new ResizeObserver(() => {
       clearTimeout(layoutTimer);
-      layoutTimer = setTimeout(() => ScrollTrigger.refresh(), 150);
+      layoutTimer = setTimeout(() => ScrollTrigger.refresh(), 180);
     });
     chapters.forEach(section => layoutObserver.observe(section));
 
-    // Refresh ScrollTrigger accurately once web fonts and window resources finish loading
     if ('fonts' in document) {
-      document.fonts.ready.then(() => {
-        ScrollTrigger.refresh();
-      });
+      document.fonts.ready.then(() => ScrollTrigger.refresh());
     }
     const onLoad = () => ScrollTrigger.refresh();
     window.addEventListener('load', onLoad, { once: true });
 
     const resize = () => engine?.resize();
-    window.addEventListener('resize', resize);
-
-    // Optimized hero typography depth without translating the active canvas layer
-    const heroContent = element.querySelector('.hero-content');
-    const heroAnnot = element.querySelector('.hero-annotation');
-
-    const qHeroX = heroContent ? gsap.quickTo(heroContent, 'x', { duration: 1.2, ease: 'power2.out', force3D: true }) : null;
-    const qHeroY = heroContent ? gsap.quickTo(heroContent, 'y', { duration: 1.2, ease: 'power2.out', force3D: true }) : null;
-    const qAnnotX = heroAnnot ? gsap.quickTo(heroAnnot, 'x', { duration: 1.4, ease: 'power2.out', force3D: true }) : null;
-    const qAnnotY = heroAnnot ? gsap.quickTo(heroAnnot, 'y', { duration: 1.4, ease: 'power2.out', force3D: true }) : null;
-
-    const mouse = (event: PointerEvent) => {
-      if (reduced || mobile || event.pointerType !== 'mouse' || window.scrollY > window.innerHeight) return;
-      const nx = event.clientX / window.innerWidth - 0.5;
-      const ny = event.clientY / window.innerHeight - 0.5;
-      qHeroX?.(nx * 14);
-      qHeroY?.(ny * 14);
-      qAnnotX?.(nx * 24);
-      qAnnotY?.(ny * 24);
-    };
-    window.addEventListener('pointermove', mouse, { passive: true });
+    window.addEventListener('resize', resize, { passive: true });
 
     const refresh = requestAnimationFrame(() => ScrollTrigger.refresh());
 
@@ -206,17 +171,15 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       clearTimeout(timeout);
       clearTimeout(layoutTimer);
       cancelAnimationFrame(refresh);
+      element.removeEventListener('click', onAnchorClick);
+      revealObserver?.disconnect();
       layoutObserver.disconnect();
       ctx.revert();
       ScrollTrigger.getAll().forEach(t => t.kill());
       observer.disconnect();
-      gsap.killTweensOf('.hero-content, .hero-annotation');
       engine?.destroy();
-      lenis?.destroy();
-      gsap.ticker.remove(ticker);
       window.removeEventListener('resize', resize);
       window.removeEventListener('load', onLoad);
-      window.removeEventListener('pointermove', mouse);
     };
   }, [root, canvas, reduced]);
 

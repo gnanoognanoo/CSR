@@ -1,16 +1,22 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+
 export default defineConfig({
   plugins: [react()],
   optimizeDeps: { entries: ['index.html'] },
   build: {
     target: 'es2022',
+    modulePreload: {
+      resolveDependencies: (_url, deps) => deps.filter(dep => !dep.includes('vendor-three')),
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei'],
-          'vendor-gsap': ['gsap', 'lenis'],
-          'vendor-supabase': ['@supabase/supabase-js'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('three') || id.includes('@react-three')) return 'vendor-three';
+          if (id.includes('@supabase')) return 'vendor-supabase';
+          if (id.includes('gsap')) return 'vendor-gsap';
+          if (id.includes('react-dom') || id.includes('react-router') || id.includes('/react/')) return 'vendor-react';
         },
       },
     },
