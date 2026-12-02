@@ -27,7 +27,7 @@ export class FrameEngine {
   private ready = false;
   private context: CanvasRenderingContext2D;
   constructor(private canvas: HTMLCanvasElement, private mobile: boolean, private reduced: boolean, private onReady: (ok: boolean) => void) {
-    this.context = canvas.getContext('2d', { alpha: false })!;
+    this.context = (canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d', { alpha: false }))!;
     this.step = mobile || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1;
     this.resize();
     this.request(0, 0, 100);
@@ -120,10 +120,7 @@ export class FrameEngine {
     this.decoding.add(key);
     try {
       let bitmap: Bitmap;
-      if ('createImageBitmap' in window) {
-        const targetWidth = Math.min(1280, Math.max(640, this.canvas.width || 1280));
-        bitmap = await createImageBitmap(blob, { resizeWidth: targetWidth, resizeQuality: 'medium' });
-      }
+      if ('createImageBitmap' in window) bitmap = await createImageBitmap(blob);
       else {
         const url = URL.createObjectURL(blob); const img = new Image();
         try { img.src = url; await img.decode(); bitmap = img; } finally { URL.revokeObjectURL(url); }
@@ -206,8 +203,8 @@ export class FrameEngine {
       if (next) { this.context.globalAlpha = this.blend; this.cover(next[1], this.scene + 1); this.context.globalAlpha = 1; }
       if (!this.canvas.dataset.frame) this.canvas.dataset.frame = current[0];
       this.lastDraw = signature;
-      if (performance.now() - start > 18) this.slowDraws++;
-      if (this.slowDraws > 10) this.step = 2;
+      if (performance.now() - start > 12) this.slowDraws++;
+      if (this.slowDraws > 3) this.step = 2;
     });
   }
   destroy() {

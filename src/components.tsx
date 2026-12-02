@@ -26,7 +26,7 @@ export function Header(){
   const [scrolled,setScrolled]=useState(false),[open,setOpen]=useState(false);
   const location=useLocation(); const menuButton=useRef<HTMLButtonElement>(null);
   const { user, profile, isAdmin } = useAuth();
-  useEffect(()=>{const fn=()=>setScrolled(window.scrollY>70);fn();window.addEventListener('scroll',fn,{passive:true});return()=>window.removeEventListener('scroll',fn);},[]);
+  useEffect(()=>{let prev=window.scrollY>70;setScrolled(prev);const fn=()=>{const next=window.scrollY>70;if(next!==prev){prev=next;setScrolled(next);}};window.addEventListener('scroll',fn,{passive:true});return()=>window.removeEventListener('scroll',fn);},[]);
   useEffect(()=>setOpen(false),[location]);
   useEffect(()=>{if(!open)return;const close=(e:globalThis.KeyboardEvent)=>{if(e.key==='Escape'){setOpen(false);menuButton.current?.focus();}};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[open]);
   const light = isLightRoute(location.pathname);

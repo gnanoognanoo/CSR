@@ -10,7 +10,7 @@ body:has(.home-page) {
   --home-secondary: #9BB2C2;
   --home-annotation: #58B7E8;
   --home-blue: #58B7E8;
-  --home-shadow: 0 2px 14px rgba(3, 15, 28, .42);
+  --home-shadow: 0 1px 3px rgba(3, 15, 28, .48);
 }
 .home-page {
   --mono: var(--home-mono);

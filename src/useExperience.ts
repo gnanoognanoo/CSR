@@ -1,12 +1,10 @@
 import { useEffect, useState, type RefObject } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { FrameEngine } from './frame-engine';
 
-gsap.registerPlugin(ScrollTrigger);
+const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
 export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: RefObject<HTMLCanvasElement | null>) {
-  const [chapter, setChapter] = useState(0);
+  const [chapter] = useState(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -40,11 +38,8 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     const processScaleSpans = Array.from(element.querySelectorAll<HTMLElement>('.process-scale > span'));
     const navLinks = Array.from(document.querySelectorAll<HTMLElement>('.chapter-nav a'));
     const revealNodes = Array.from(element.querySelectorAll<HTMLElement>('[data-reveal]'));
-    let activeChapter = -1;
-    let activeScaleStep = -1;
 
-    // Native compositor-thread scrolling with zero wheel hijacking.
-    // Smooth-scroll in-page anchor links natively.
+    // Smooth-scroll in-page anchor links natively without wheel hijacking.
     const onAnchorClick = (event: MouseEvent) => {
       const anchor = (event.target as HTMLElement | null)?.closest<HTMLAnchorElement>('a[href^="#"]');
       if (!anchor) return;
@@ -57,7 +52,7 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     };
     element.addEventListener('click', onAnchorClick);
 
-    // Single lightweight IntersectionObserver for [data-reveal] instead of 35+ GSAP ScrollTriggers.
+    // Single lightweight IntersectionObserver for [data-reveal] (zero scroll-tick JS).
     let revealObserver: IntersectionObserver | undefined;
     if (!reduced && 'IntersectionObserver' in window) {
       revealObserver = new IntersectionObserver(
@@ -76,70 +71,68 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       revealNodes.forEach(node => node.classList.add('is-revealed'));
     }
 
-    const ctx = gsap.context(() => {
-      chapters.forEach((section, index) => {
-        const update = (progress: number) => {
-          if (activeChapter !== index) {
-            activeChapter = index;
-            setChapter(index);
-            navLinks.forEach((link, i) => {
-              link.classList.toggle('current', i === index);
-              if (i === index) link.setAttribute('aria-current', 'step');
-              else link.removeAttribute('aria-current');
-            });
-          }
-          engine?.update(index, progress);
-          if (index === 1 && processScaleSpans.length) {
-            const activeStep = Math.min(4, Math.floor(progress * 5));
-            if (activeScaleStep !== activeStep) {
-              activeScaleStep = activeStep;
-              processScaleSpans.forEach((node, i) =>
-                node.classList.toggle('is-active', i === activeStep)
-              );
-            }
-          }
-        };
-
-        // One-pixel tolerance accounts for native subpixel scroll rounding at anchor targets.
-        ScrollTrigger.create({
-          trigger: section,
-          start: 'top top+=1',
-          end: index === chapters.length - 1 ? 'bottom bottom' : 'bottom top+=1',
-          onUpdate: self => { if (self.isActive) update(self.progress); },
-          onEnter: self => update(self.progress),
-          onEnterBack: self => update(self.progress),
-        });
+    // Cache chapter vertical bounds so scroll handling does ZERO layout reads (no reflows).
+    let metrics: { top: number; span: number }[] = [];
+    const measure = () => {
+      const scrollTop = window.scrollY;
+      const vh = window.innerHeight || 1;
+      metrics = chapters.map((section, index) => {
+        const rect = section.getBoundingClientRect();
+        const top = rect.top + scrollTop;
+        const height = rect.height;
+        // Last chapter ends when its bottom reaches viewport bottom; earlier chapters end at next chapter top.
+        const span = Math.max(1, index === chapters.length - 1 ? height - vh : height);
+        return { top, span };
       });
+    };
 
-      if (!reduced) {
-        gsap.fromTo(
-          '.hero-title',
-          { opacity: 0.4, y: 15 },
-          { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', force3D: true }
-        );
+    let activeChapter = -1;
+    let activeScaleStep = -1;
+    let scrollRaf = 0;
 
-        // Only major headings/stats use scrubbed GPU parallax; skip small micro-shifts
-        element.querySelectorAll<HTMLElement>('[data-parallax]').forEach(node => {
-          const distance = Number(node.dataset.parallax) || 40;
-          if (distance < 35) return;
-          gsap.fromTo(
-            node,
-            { y: 12 },
-            {
-              y: -Math.round(distance * 0.7),
-              ease: 'none',
-              force3D: true,
-              scrollTrigger: {
-                trigger: node.closest('.story-beat') || node,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: true,
-              },
-            }
-          );
-        });
+    const syncScroll = () => {
+      scrollRaf = 0;
+      if (!metrics.length) measure();
+      const y = window.scrollY + 1;
+      let index = 0;
+      for (let i = 0; i < metrics.length; i++) {
+        if (y >= metrics[i].top) index = i;
+        else break;
       }
-    }, element);
+      const { top, span } = metrics[index];
+      const progress = clamp((y - top) / span, 0, 1);
+
+      if (activeChapter !== index) {
+        activeChapter = index;
+        // Update chapter nav directly in the DOM so scrolling never triggers a React re-render of <Home />.
+        for (let i = 0; i < navLinks.length; i++) {
+          const isCurrent = i === index;
+          navLinks[i].classList.toggle('current', isCurrent);
+          if (isCurrent) navLinks[i].setAttribute('aria-current', 'step');
+          else navLinks[i].removeAttribute('aria-current');
+        }
+      }
+
+      engine?.update(index, progress);
+
+      if (index === 1 && processScaleSpans.length) {
+        const activeStep = Math.min(4, Math.floor(progress * 5));
+        if (activeScaleStep !== activeStep) {
+          activeScaleStep = activeStep;
+          for (let i = 0; i < processScaleSpans.length; i++) {
+            processScaleSpans[i].classList.toggle('is-active', i === activeStep);
+          }
+        }
+      }
+    };
+
+    const onScroll = () => {
+      if (!scrollRaf) scrollRaf = requestAnimationFrame(syncScroll);
+    };
+
+    measure();
+    syncScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
 
     const observer = new IntersectionObserver(
       entries => entries.forEach(entry => {
@@ -150,36 +143,41 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     chapters.forEach(section => observer.observe(section));
 
     let layoutTimer: ReturnType<typeof setTimeout> | undefined;
-    const layoutObserver = new ResizeObserver(() => {
+    const remeasure = () => {
       clearTimeout(layoutTimer);
-      layoutTimer = setTimeout(() => ScrollTrigger.refresh(), 180);
-    });
+      layoutTimer = setTimeout(() => {
+        measure();
+        onScroll();
+      }, 160);
+    };
+
+    const layoutObserver = new ResizeObserver(remeasure);
     chapters.forEach(section => layoutObserver.observe(section));
 
     if ('fonts' in document) {
-      document.fonts.ready.then(() => ScrollTrigger.refresh());
+      document.fonts.ready.then(remeasure);
     }
-    const onLoad = () => ScrollTrigger.refresh();
+    const onLoad = () => remeasure();
     window.addEventListener('load', onLoad, { once: true });
 
-    const resize = () => engine?.resize();
-    window.addEventListener('resize', resize, { passive: true });
-
-    const refresh = requestAnimationFrame(() => ScrollTrigger.refresh());
+    const onResize = () => {
+      engine?.resize();
+      remeasure();
+    };
+    window.addEventListener('resize', onResize, { passive: true });
 
     return () => {
       clearTimeout(timeout);
       clearTimeout(layoutTimer);
-      cancelAnimationFrame(refresh);
+      cancelAnimationFrame(scrollRaf);
       element.removeEventListener('click', onAnchorClick);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('load', onLoad);
       revealObserver?.disconnect();
       layoutObserver.disconnect();
-      ctx.revert();
-      ScrollTrigger.getAll().forEach(t => t.kill());
       observer.disconnect();
       engine?.destroy();
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('load', onLoad);
     };
   }, [root, canvas, reduced]);
 
