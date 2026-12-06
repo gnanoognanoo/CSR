@@ -4,17 +4,17 @@
    ============================================================================== */
 
 body:has(.portal-page) {
-  background: #F5F7F8;
+  background: #071B33;
 }
 
 .portal-page {
-  --portal-blue: #118AC6;
-  --portal-deep: #0C4F7B;
-  --portal-ink: #101820;
-  --portal-copy: #56616B;
-  --portal-subtle: #8A96A0;
-  --portal-border: rgba(15, 35, 50, 0.12);
-  --portal-card-bg: rgba(255, 255, 255, 0.94);
+  --portal-blue: #58B7E8;
+  --portal-deep: #7EB8E8;
+  --portal-ink: #FFFFFF;
+  --portal-copy: #C7D8E8;
+  --portal-subtle: #8FA3B8;
+  --portal-border: rgba(126, 184, 232, 0.22);
+  --portal-card-bg: rgba(10, 32, 60, 0.88);
   --portal-radius: 14px;
 
   position: relative;
@@ -25,6 +25,7 @@ body:has(.portal-page) {
   align-items: center;
   padding: calc(var(--header-h) + 36px) clamp(16px, 4vw, 36px) 100px;
   color: var(--portal-ink);
+  color-scheme: dark;
 }
 
 /* Background live 3D particle canvas */
@@ -54,7 +55,7 @@ body:has(.portal-page) {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius);
   padding: clamp(24px, 3.5vw, 32px);
-  box-shadow: 0 16px 40px rgba(15, 35, 50, 0.05);
+  box-shadow: 0 20px 48px rgba(2, 10, 20, 0.45);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -85,9 +86,9 @@ body:has(.portal-page) {
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #071B33 0%, #0F3B66 45%, #118AC6 100%);
-  border: 2px solid rgba(255, 255, 255, 0.95);
-  box-shadow: 0 12px 28px rgba(11, 79, 138, 0.22), 0 2px 6px rgba(15, 35, 50, 0.08);
+  background: linear-gradient(135deg, #071B33 0%, #0F3B66 45%, #1677C8 100%);
+  border: 2px solid rgba(126, 184, 232, 0.6);
+  box-shadow: 0 12px 28px rgba(2, 10, 20, 0.5), 0 0 18px rgba(22, 119, 200, 0.25);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -150,21 +151,21 @@ body:has(.portal-page) {
 }
 
 .portal-role-pill.admin {
-  background: rgba(220, 38, 38, 0.1);
-  color: #DC2626;
-  border: 1px solid rgba(220, 38, 38, 0.25);
+  background: rgba(239, 68, 68, 0.16);
+  color: #FCA5A5;
+  border: 1px solid rgba(248, 113, 113, 0.35);
 }
 
 .portal-role-pill.lead {
-  background: rgba(245, 158, 11, 0.1);
-  color: #D97706;
-  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.16);
+  color: #FCD34D;
+  border: 1px solid rgba(251, 191, 36, 0.35);
 }
 
 .portal-role-pill.member {
-  background: rgba(17, 138, 198, 0.1);
-  color: var(--portal-blue);
-  border: 1px solid rgba(17, 138, 198, 0.25);
+  background: rgba(88, 183, 232, 0.16);
+  color: #7EB8E8;
+  border: 1px solid rgba(126, 184, 232, 0.35);
 }
 
 .portal-header-actions {
@@ -179,16 +180,16 @@ body:has(.portal-page) {
   gap: 6px;
   padding: 8px 16px;
   border-radius: 8px;
-  background: rgba(17, 138, 198, 0.08);
-  border: 1px solid rgba(17, 138, 198, 0.22);
-  color: var(--portal-deep);
+  background: rgba(22, 119, 200, 0.2);
+  border: 1px solid rgba(126, 184, 232, 0.35);
+  color: #FFFFFF;
   font: 600 12px/1 var(--font-mono);
   text-decoration: none;
   transition: all 0.2s ease;
 }
 
 .portal-admin-link:hover {
-  background: rgba(17, 138, 198, 0.15);
+  background: rgba(22, 119, 200, 0.35);
   border-color: var(--portal-blue);
   transform: translateY(-1px);
 }
@@ -199,7 +200,7 @@ body:has(.portal-page) {
   gap: 6px;
   padding: 8px 16px;
   border-radius: 8px;
-  background: #FFFFFF;
+  background: rgba(4, 16, 30, 0.72);
   border: 1px solid var(--portal-border);
   color: var(--portal-copy);
   font: 600 12px/1 var(--font-mono);
@@ -208,9 +209,9 @@ body:has(.portal-page) {
 }
 
 .portal-signout-btn:hover {
-  background: #FEF2F2;
-  border-color: #FCA5A5;
-  color: #DC2626;
+  background: rgba(220, 53, 69, 0.18);
+  border-color: rgba(255, 77, 90, 0.5);
+  color: #FF9CA3;
 }
 
 /* ==============================================================================
@@ -240,7 +241,7 @@ body:has(.portal-page) {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius);
   padding: 28px 24px;
-  box-shadow: 0 16px 40px rgba(15, 35, 50, 0.06);
+  box-shadow: 0 20px 48px rgba(2, 10, 20, 0.45);
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -326,7 +327,7 @@ body:has(.portal-page) {
 
 /* Specifications Table */
 .portal-specs {
-  border-top: 1px solid rgba(15, 35, 50, 0.08);
+  border-top: 1px solid var(--portal-border);
   padding-top: 18px;
   display: flex;
   flex-direction: column;
@@ -358,8 +359,8 @@ body:has(.portal-page) {
 
 /* Division Leadership Panel */
 .portal-division-card {
-  background: #FFFFFF;
-  border: 1px solid rgba(15, 35, 50, 0.09);
+  background: rgba(4, 16, 30, 0.62);
+  border: 1px solid rgba(126, 184, 232, 0.2);
   border-left: 3px solid var(--member-accent, var(--portal-blue));
   border-radius: 10px;
   padding: 16px 18px;
@@ -398,7 +399,7 @@ body:has(.portal-page) {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius);
   padding: clamp(24px, 3.5vw, 36px);
-  box-shadow: 0 16px 40px rgba(15, 35, 50, 0.06);
+  box-shadow: 0 20px 48px rgba(2, 10, 20, 0.45);
   display: flex;
   flex-direction: column;
   gap: 22px;
@@ -413,7 +414,7 @@ body:has(.portal-page) {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #118AC6 0%, #2563EB 100%);
+  background: linear-gradient(90deg, #1677C8 0%, #58B7E8 100%);
 }
 
 .portal-editor-head {
@@ -421,7 +422,7 @@ body:has(.portal-page) {
   flex-direction: column;
   gap: 4px;
   padding-bottom: 14px;
-  border-bottom: 1px solid rgba(15, 35, 50, 0.08);
+  border-bottom: 1px solid var(--portal-border);
 }
 
 .portal-editor-title {
@@ -453,11 +454,12 @@ body:has(.portal-page) {
   width: 100%;
   padding: 12px 14px;
   font: 400 14px/1.5 var(--font-sans);
-  color: var(--portal-ink);
-  background: #FFFFFF;
+  color: #FFFFFF;
+  background: rgba(4, 16, 30, 0.78);
   border: 1px solid var(--portal-border);
   border-radius: 8px;
   outline: none;
+  color-scheme: dark;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
@@ -465,12 +467,12 @@ body:has(.portal-page) {
 .portal-input:focus,
 .portal-textarea:focus {
   border-color: var(--portal-blue);
-  box-shadow: 0 0 0 3px rgba(17, 138, 198, 0.14);
+  box-shadow: 0 0 0 3px rgba(88, 183, 232, 0.18);
 }
 
 .portal-input::placeholder,
 .portal-textarea::placeholder {
-  color: #94A3B8;
+  color: #8FA3B8;
   font-size: 13px;
 }
 
@@ -521,7 +523,7 @@ body:has(.portal-page) {
   border: 1px solid var(--portal-border);
   border-radius: var(--portal-radius);
   padding: clamp(28px, 4vw, 40px);
-  box-shadow: 0 20px 48px rgba(15, 35, 50, 0.06);
+  box-shadow: 0 24px 60px rgba(2, 10, 20, 0.5);
   max-width: 680px;
   margin: 0 auto;
   position: relative;
@@ -535,7 +537,7 @@ body:has(.portal-page) {
   left: 0;
   right: 0;
   height: 3px;
-  background: linear-gradient(90deg, #118AC6 0%, #2563EB 100%);
+  background: linear-gradient(90deg, #1677C8 0%, #58B7E8 100%);
 }
 
 .portal-claim-title {
@@ -548,24 +550,30 @@ body:has(.portal-page) {
   width: 100%;
   padding: 12px 14px;
   font: 400 14px/1.5 var(--font-sans);
-  color: var(--portal-ink);
-  background: #FFFFFF;
+  color: #FFFFFF;
+  background: rgba(4, 16, 30, 0.78);
   border: 1px solid var(--portal-border);
   border-radius: 8px;
   outline: none;
+  color-scheme: dark;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
 
+.portal-select option {
+  background: #071B33;
+  color: #FFFFFF;
+}
+
 .portal-select:focus {
   border-color: var(--portal-blue);
-  box-shadow: 0 0 0 3px rgba(17, 138, 198, 0.14);
+  box-shadow: 0 0 0 3px rgba(88, 183, 232, 0.18);
 }
 
 .portal-notice-box {
-  background: #F8FAFC;
-  border: 1px solid rgba(15, 35, 50, 0.1);
-  border-left: 3px solid #DC2626;
+  background: rgba(4, 16, 30, 0.65);
+  border: 1px solid rgba(126, 184, 232, 0.2);
+  border-left: 3px solid #FF6B77;
   border-radius: 8px;
   padding: 14px 18px;
   margin: 16px 0;
@@ -592,15 +600,15 @@ body:has(.portal-page) {
 }
 
 .portal-alert.success {
-  background: #F0FDF4;
-  border: 1px solid #86EFAC;
-  color: #166534;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
 }
 
 .portal-alert.error {
-  background: #FEF2F2;
-  border: 1px solid #FCA5A5;
-  color: #991B1B;
+  background: rgba(220, 53, 69, 0.14);
+  border: 1px solid rgba(255, 77, 90, 0.45);
+  color: #FF9CA3;
 }
 
 /* Loading skeleton */

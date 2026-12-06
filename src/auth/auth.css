@@ -4,16 +4,16 @@
    ============================================================================== */
 
 body:has(.auth-page) {
-  background: #F5F7F8;
+  background: #071B33;
 }
 
 .auth-page {
-  --auth-blue: #118AC6;
-  --auth-deep: #0C4F7B;
-  --auth-ink: #101820;
-  --auth-copy: #56616B;
-  --auth-border: rgba(15, 35, 50, 0.14);
-  --auth-card-bg: rgba(255, 255, 255, 0.94);
+  --auth-blue: #58B7E8;
+  --auth-deep: #1677C8;
+  --auth-ink: #FFFFFF;
+  --auth-copy: #C7D8E8;
+  --auth-border: rgba(126, 184, 232, 0.22);
+  --auth-card-bg: rgba(10, 32, 60, 0.88);
 
   position: relative;
   isolation: isolate;
@@ -22,6 +22,8 @@ body:has(.auth-page) {
   align-items: center;
   justify-content: center;
   padding: calc(var(--header-h) + 40px) 24px 72px;
+  color: var(--auth-ink);
+  color-scheme: dark;
 }
 
 /* Background canvas */
@@ -46,9 +48,9 @@ body:has(.auth-page) {
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #071B33 0%, #0F3B66 45%, #118AC6 100%);
-  border: 2px solid rgba(255, 255, 255, 0.9);
-  box-shadow: 0 12px 32px rgba(11, 79, 138, 0.28), 0 2px 6px rgba(15, 35, 50, 0.12);
+  background: linear-gradient(135deg, #071B33 0%, #0F3B66 45%, #1677C8 100%);
+  border: 2px solid rgba(126, 184, 232, 0.6);
+  box-shadow: 0 12px 32px rgba(2, 10, 20, 0.55), 0 0 20px rgba(22, 119, 200, 0.25);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -95,7 +97,7 @@ body:has(.auth-page) {
   border-radius: 16px;
   padding: 40px 36px 32px;
   position: relative;
-  box-shadow: 0 24px 64px rgba(15, 35, 50, 0.08), 0 4px 16px rgba(15, 35, 50, 0.03);
+  box-shadow: 0 24px 64px rgba(2, 10, 20, 0.55), 0 4px 16px rgba(2, 10, 20, 0.3);
 }
 
 .auth-card::before {
@@ -137,7 +139,7 @@ body:has(.auth-page) {
 /* Segmented Control Pill Tabs */
 .auth-tabs {
   display: flex;
-  background: #EAEFF3;
+  background: rgba(4, 16, 30, 0.78);
   border: 1px solid var(--auth-border);
   border-radius: 8px;
   padding: 3px;
@@ -150,7 +152,7 @@ body:has(.auth-page) {
   background: transparent;
   border: none;
   border-radius: 6px;
-  color: var(--auth-copy);
+  color: #8FA3B8;
   font: 600 12px/1 var(--font-display);
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -161,14 +163,14 @@ body:has(.auth-page) {
 }
 
 .auth-tab:hover {
-  color: var(--auth-ink);
-  background: rgba(255, 255, 255, 0.5);
+  color: #FFFFFF;
+  background: rgba(126, 184, 232, 0.12);
 }
 
 .auth-tab.is-active {
-  background: #FFFFFF;
-  color: var(--auth-deep);
-  box-shadow: 0 2px 8px rgba(15, 35, 50, 0.08), inset 0 1px 0 #FFFFFF;
+  background: #1677C8;
+  color: #FFFFFF;
+  box-shadow: 0 2px 10px rgba(2, 10, 20, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
 }
 
 /* Form Groups & Inputs */
@@ -188,17 +190,17 @@ body:has(.auth-page) {
   font: 600 11px/1 var(--font-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #334155;
+  color: #C7D8E8;
   display: flex;
   justify-content: space-between;
 }
 
 .form-input {
   width: 100%;
-  background: #FFFFFF;
+  background: rgba(4, 16, 30, 0.78);
   border: 1px solid var(--auth-border);
   border-radius: 8px;
-  color: var(--auth-ink);
+  color: #FFFFFF;
   padding: 12px 14px;
   font: 400 14px/1.4 var(--font-body);
   transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
@@ -208,25 +210,25 @@ body:has(.auth-page) {
 .form-input:focus {
   outline: none;
   border-color: var(--auth-blue);
-  box-shadow: 0 0 0 3px rgba(17, 138, 198, 0.16);
-  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(88, 183, 232, 0.18);
+  background: rgba(6, 22, 42, 0.92);
 }
 
 .form-input::placeholder {
-  color: #94A3B8;
+  color: #8FA3B8;
 }
 
 .form-input:disabled {
-  background: #F1F5F9;
-  color: #94A3B8;
+  background: rgba(4, 16, 30, 0.45);
+  color: #6B7F94;
   cursor: not-allowed;
 }
 
 /* Primary Button */
 .auth-btn-primary {
   width: 100%;
-  background: linear-gradient(135deg, var(--auth-blue) 0%, var(--auth-deep) 100%);
-  border: 1px solid rgba(17, 138, 198, 0.3);
+  background: linear-gradient(135deg, #1677C8 0%, #0E5594 100%);
+  border: 1px solid rgba(88, 183, 232, 0.4);
   border-radius: 8px;
   color: #FFFFFF;
   padding: 13px 20px;
@@ -240,13 +242,13 @@ body:has(.auth-page) {
   justify-content: center;
   gap: 10px;
   margin-top: 6px;
-  box-shadow: 0 4px 14px rgba(17, 138, 198, 0.25);
+  box-shadow: 0 4px 16px rgba(22, 119, 200, 0.35);
 }
 
 .auth-btn-primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #168AC6 0%, #0A4368 100%);
+  background: linear-gradient(135deg, #1B85DF 0%, #1166AE 100%);
   transform: translateY(-1px);
-  box-shadow: 0 8px 24px rgba(17, 138, 198, 0.32);
+  box-shadow: 0 8px 24px rgba(22, 119, 200, 0.45);
 }
 
 .auth-btn-primary:active:not(:disabled) {
@@ -271,27 +273,27 @@ body:has(.auth-page) {
 }
 
 .auth-alert.error {
-  background: #FEF2F2;
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #991B1B;
+  background: rgba(220, 53, 69, 0.14);
+  border-color: rgba(255, 77, 90, 0.45);
+  color: #FF9CA3;
 }
 
 .auth-alert.success {
-  background: #F0FDF4;
-  border-color: rgba(34, 197, 94, 0.3);
-  color: #166534;
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.45);
+  color: #6EE7B7;
 }
 
 .auth-alert.info {
-  background: #F0F9FF;
-  border-color: rgba(17, 138, 198, 0.3);
-  color: #0C4F7B;
+  background: rgba(22, 119, 200, 0.16);
+  border-color: rgba(88, 183, 232, 0.45);
+  color: #BAE6FD;
 }
 
 .auth-hint {
   font: 400 12px/1.55 var(--font-mono);
-  color: #64748B;
-  background: #F8FAFC;
+  color: #8FA3B8;
+  background: rgba(4, 16, 30, 0.6);
   border: 1px dashed var(--auth-border);
   border-radius: 8px;
   padding: 10px 14px;
@@ -310,7 +312,7 @@ body:has(.auth-page) {
   justify-content: space-between;
   align-items: center;
   font: 500 11.5px/1 var(--font-mono);
-  color: #64748B;
+  color: #8FA3B8;
 }
 
 .auth-footer a {
@@ -323,7 +325,7 @@ body:has(.auth-page) {
 }
 
 .auth-footer a:hover {
-  color: var(--auth-deep);
+  color: #FFFFFF;
   text-decoration: underline;
 }
 
@@ -337,8 +339,8 @@ body:has(.auth-page) {
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: #EBF8FF;
-  border: 1px solid rgba(17, 138, 198, 0.25);
+  background: rgba(22, 119, 200, 0.18);
+  border: 1px solid rgba(88, 183, 232, 0.4);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -349,13 +351,13 @@ body:has(.auth-page) {
 
 .verification-steps {
   text-align: left;
-  background: #F8FAFC;
+  background: rgba(4, 16, 30, 0.65);
   border: 1px solid var(--auth-border);
   border-radius: 8px;
   padding: 14px 16px;
   margin: 16px 0 20px;
   font: 400 12.5px/1.6 var(--font-body);
-  color: #475569;
+  color: #C7D8E8;
 }
 
 .verification-steps p {

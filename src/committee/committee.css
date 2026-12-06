@@ -1,27 +1,27 @@
 /* ==============================================================================
    CSR-RIT EXECUTIVE LEADERSHIP & CORE COMMITTEE
-   Unified 3D Orbital Constellation Architecture
+   Unified Dark Navy 3D Orbital Constellation Architecture
    ============================================================================== */
 
 body:has(.committee-page) {
-  background: #F5F7F8;
+  background: #071B33;
 }
 
 .committee-page {
-  --cmt-gold: #C28B10;
-  --cmt-gold-glow: #F2B940;
-  --cmt-blue: #118AC6;
-  --cmt-deep: #116EA8;
-  --cmt-ink: #101820;
-  --cmt-copy: #56616B;
-  --cmt-border: rgba(15, 35, 50, 0.16);
+  --cmt-gold: #D9A026;
+  --cmt-gold-glow: #F5C451;
+  --cmt-blue: #58B7E8;
+  --cmt-deep: #7EB8E8;
+  --cmt-ink: #FFFFFF;
+  --cmt-copy: #C7D8E8;
+  --cmt-border: rgba(126, 184, 232, 0.24);
 }
 
 /* ------------------------------------------------------------------------------
-   FOUNDER 3D BADGE EMBELLISHMENTS
+   FOUNDER 3D BADGE EMBELLISHMENTS (sits on bright metallic 3D hex badge face)
    ------------------------------------------------------------------------------ */
 .member-node.is-founder-badge .member-badge-label>b {
-  background: linear-gradient(165deg, #4A3305 0%, #855C08 42%, var(--cmt-gold) 120%);
+  background: linear-gradient(165deg, #4A3305 0%, #855C08 42%, #C28B10 120%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

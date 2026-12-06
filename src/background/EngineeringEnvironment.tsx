@@ -14,15 +14,15 @@ type EngineeringEnvironmentProps = {
 // Cache the restrained blue ramp once; drawing never creates color arrays.
 const BLUE_RAMP = Array.from({ length: 128 }, (_, index) => {
   const progress = index / 127;
-  const start = progress < .5 ? [11, 79, 138] : [22, 119, 200];
-  const end = progress < .5 ? [22, 119, 200] : [106, 175, 230];
+  const start = progress < .5 ? [22, 119, 200] : [88, 183, 232];
+  const end = progress < .5 ? [88, 183, 232] : [164, 218, 255];
   const mix = progress < .5 ? progress * 2 : progress * 2 - 1;
   return `rgb(${start.map((channel, axis) => Math.round(channel + (end[axis] - channel) * mix)).join(',')})`;
 });
 const PROJECT_BLUE_RAMP = Array.from({ length: 128 }, (_, index) => {
   const progress = index / 127;
-  const start = progress < .5 ? [11, 79, 138] : [22, 119, 200];
-  const end = progress < .5 ? [22, 119, 200] : [59, 159, 207];
+  const start = progress < .5 ? [22, 119, 200] : [76, 174, 232];
+  const end = progress < .5 ? [76, 174, 232] : [142, 208, 252];
   const mix = progress < .5 ? progress * 2 : progress * 2 - 1;
   return `rgb(${start.map((channel, axis) => Math.round(channel + (end[axis] - channel) * mix)).join(',')})`;
 });
@@ -58,7 +58,7 @@ export default function InteractiveParticleBackground(props: EngineeringEnvironm
         if (particle.influence < .02) context.rect(particle.x - .85, particle.y - .85, 1.7, 1.7);
       }
       context.globalAlpha = 1;
-      context.fillStyle = settings.current.variant === 'projects' ? 'rgba(70,81,92,.25)' : 'rgba(70,81,92,.32)';
+      context.fillStyle = settings.current.variant === 'projects' ? 'rgba(126,184,232,.26)' : 'rgba(126,184,232,.32)';
       context.fill();
 
       context.lineWidth = 1.65;

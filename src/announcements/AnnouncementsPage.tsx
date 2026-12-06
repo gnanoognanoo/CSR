@@ -43,6 +43,6 @@ export default function AnnouncementsPage() {
         </section>
       </div>
     </main>
-    <Footer tone="light"/>
+    <Footer tone="dark"/>
   </div>;
 }
