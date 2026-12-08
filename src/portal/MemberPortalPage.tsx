@@ -101,7 +101,7 @@ export default function MemberPortalPage() {
     if (res.error) {
       setStatusMsg({ type: 'error', text: `Failed to save: ${res.error}` });
     } else {
-      setStatusMsg({ type: 'success', text: 'Member profile updated successfully!' });
+      setStatusMsg({ type: 'success', text: 'Member profile updated.' });
       setMember(res.data);
     }
   }
@@ -119,7 +119,7 @@ export default function MemberPortalPage() {
     if (res.error) {
       setStatusMsg({ type: 'error', text: `Failed to link: ${res.error}` });
     } else {
-      setStatusMsg({ type: 'success', text: 'Account linked to roster record!' });
+      setStatusMsg({ type: 'success', text: 'Account linked to roster record.' });
       await refreshProfile();
       await loadMemberData();
     }
@@ -147,22 +147,17 @@ export default function MemberPortalPage() {
         {/* Top Header Card */}
         <div className="portal-header-card">
           <div className="portal-header-main">
-            <div className="portal-medallion" aria-hidden="true">
-              <img src="/brand/rit-emblem.png" alt="" />
-              <strong>CSR</strong>
-            </div>
-
             <div className="portal-user-meta">
-              <Label>CSR-RIT / MEMBER PORTFOLIO HUB</Label>
+              <Label>CSR-RIT / Member portal</Label>
               <h1 className="portal-user-name">
-                Welcome, {profile?.full_name || user?.email?.split('@')[0]}
+                {profile?.full_name || user?.email?.split('@')[0] || 'Member portal'}
               </h1>
               <div className="portal-user-badge-row">
                 <span className={`portal-role-pill ${role.toLowerCase().includes('admin') ? 'admin' : role.toLowerCase().includes('lead') ? 'lead' : 'member'}`}>
-                  {role.toUpperCase()}
+                  {role}
                 </span>
-                <span style={{ fontSize: '12px', color: 'var(--portal-subtle)', fontFamily: 'var(--font-mono)' }}>
-                  ID: {user?.id.slice(0, 8)}…
+                <span style={{ fontSize: '12px', color: 'var(--portal-subtle)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
+                  ID {user?.id.slice(0, 8)}
                 </span>
               </div>
             </div>
@@ -171,7 +166,7 @@ export default function MemberPortalPage() {
           <div className="portal-header-actions">
             {isAdmin && (
               <Link to="/admin" className="portal-admin-link">
-                Admin Console →
+                Admin console
               </Link>
             )}
             <button
@@ -179,21 +174,23 @@ export default function MemberPortalPage() {
               className="portal-signout-btn"
               onClick={() => signOut()}
             >
-              Sign Out
+              Sign out
             </button>
           </div>
         </div>
 
         {/* Global Alert Notification */}
         {statusMsg && (
-          <div className={`portal-alert ${statusMsg.type}`}>
+          <div className={`portal-alert ${statusMsg.type}`} role="status">
             {statusMsg.type === 'success' ? (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
               </svg>
             ) : (
-              <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
               </svg>
             )}
             <span>{statusMsg.text}</span>
@@ -202,8 +199,7 @@ export default function MemberPortalPage() {
 
         {loading ? (
           <div className="portal-loading">
-            <span className="portal-loading-dot" />
-            Loading Official Member Record…
+            Loading member record…
           </div>
         ) : member ? (
           /* Two-Column Grid: 3D Badge + Dossier Form */
@@ -280,10 +276,10 @@ export default function MemberPortalPage() {
             {/* Column 2: Public Profile & Links Form */}
             <div className="portal-editor-card">
               <div className="portal-editor-head">
-                <Label>MEMBER DOSSIER / LIVE LEDGER</Label>
-                <h2 className="portal-editor-title">Public Profile & Portfolio</h2>
+                <Label>Member dossier</Label>
+                <h2 className="portal-editor-title">Public profile and portfolio</h2>
                 <p className="portal-editor-desc">
-                  Update your technical biography, repository links, and external portfolios visible on the public member directory.
+                  Update your technical biography, repository links, and external portfolios visible in the member directory.
                 </p>
               </div>
 
@@ -335,7 +331,7 @@ export default function MemberPortalPage() {
                   className="portal-submit-btn"
                   disabled={saving}
                 >
-                  {saving ? 'Transmitting Updates…' : 'Save Dossier Changes'}
+                  {saving ? 'Saving changes…' : 'Save changes'}
                 </button>
               </form>
             </div>
@@ -343,8 +339,8 @@ export default function MemberPortalPage() {
         ) : (
           /* Unlinked State with Verified Email Matching */
           <div className="portal-claim-card">
-            <Label>IDENTITY VERIFICATION / SECURITY SPRINT</Label>
-            <h2 className="portal-claim-title">Connect Your Official Roster Profile</h2>
+            <Label>Identity verification</Label>
+            <h2 className="portal-claim-title">Connect your roster profile</h2>
 
             {(() => {
               const matchingRoster = allRoster.filter(r =>

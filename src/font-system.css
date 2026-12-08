@@ -1,44 +1,161 @@
-/* Shared, locally hosted faces. Unified dark navy theme across all routes. */
-:root{
-  --font-display:'Sora',sans-serif;
-  --font-body:'DM Sans',sans-serif;
-  --font-mono:'IBM Plex Mono',monospace;
-  --sans:var(--font-body);--mono:var(--font-mono);
-  --text-primary:#fff;--text-secondary:#d9e7f1;--text-muted:#8fa3b8;--text-accent:#7eb8e8;
-  --nav-surface:rgba(5,20,38,.94);--nav-text:#fff;--nav-secondary:#d9e7f1;
-  --nav-border:rgba(126,184,232,.22);--nav-hover:#7eb8e8;
-  font-family:var(--font-body);color:var(--text-primary);
-  color-scheme:dark;
+/* Shared, locally hosted faces and calibrated marine-ink tokens across all routes. */
+:root {
+  --font-display: 'Sora', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', monospace;
+  --sans: var(--font-body);
+  --mono: var(--font-mono);
+
+  /* Calibrated marine-ink neutral ramp (derived from RIT Navy #071B33) */
+  --surface-deep: #051426;
+  --surface-base: #071B33;
+  --surface-card: #0B223E;
+  --surface-raised: #112C4E;
+  --hairline: rgba(238, 243, 249, 0.10);
+  --hairline-strong: rgba(238, 243, 249, 0.18);
+
+  /* Three text roles + single RIT accent */
+  --text-primary: #EEF3F9;
+  --text-secondary: #A8BCD0;
+  --text-muted: #7D95AE;
+  --text-accent: #7EB8E8;
+  --accent-solid: #1677C8;
+  --accent-hover: #1C84DC;
+  --accent-ink: #7EB8E8;
+
+  /* Toned semantic roles */
+  --sem-positive: #4CC38A;
+  --sem-positive-bg: rgba(76, 195, 138, 0.12);
+  --sem-positive-border: rgba(76, 195, 138, 0.28);
+  --sem-negative: #E5535B;
+  --sem-negative-text: #F49DA2;
+  --sem-negative-bg: rgba(229, 83, 91, 0.12);
+  --sem-negative-border: rgba(229, 83, 91, 0.28);
+  --sem-warning: #D9A026;
+  --sem-warning-text: #E8C268;
+  --sem-warning-bg: rgba(217, 160, 38, 0.12);
+  --sem-warning-border: rgba(217, 160, 38, 0.28);
+
+  /* Radii & Motion */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Navigation surface */
+  --nav-surface: rgba(5, 20, 38, 0.94);
+  --nav-text: var(--text-primary);
+  --nav-secondary: var(--text-secondary);
+  --nav-border: var(--hairline);
+  --nav-hover: var(--text-primary);
+
+  font-family: var(--font-body);
+  color: var(--text-primary);
+  color-scheme: dark;
 }
-body{font-family:var(--font-body);background:var(--navy,#071B33);color:var(--text-primary)}
-h1,h2,h3,h4,.brand,.community-wordmark{font-family:var(--font-display);font-weight:500}
-.brand,.community-wordmark{font-weight:600;letter-spacing:-.045em}
-.mono,.eyebrow{font-family:var(--font-mono)}
-button,input,select,textarea{font-family:var(--font-body)}
-.home-page,.projects-page,.members-page,.announcements-shell,.committee-page,.join-page,.auth-page,.portal-page{
-  --text-primary:#fff;--text-secondary:#d9e7f1;--text-muted:#8fa3b8;--text-accent:#7eb8e8;
-  color:var(--text-primary);
+
+body {
+  font-family: var(--font-body);
+  background: var(--surface-base);
+  color: var(--text-primary);
 }
-.site-header,.site-header.is-scrolled{
-  background:var(--nav-surface);color:var(--nav-text);border-bottom-color:var(--nav-border);
-  box-shadow:0 4px 20px rgba(3,12,24,.32);
+
+h1, h2, h3, h4, .brand, .community-wordmark {
+  font-family: var(--font-display);
+  font-weight: 500;
 }
-.site-header .brand,.site-header .community-wordmark .brand-divider{color:var(--nav-text)}
-.site-header .community-wordmark{border-left-color:var(--nav-border)}
-.site-header .brand .community-wordmark small,.site-header .header-note{color:var(--nav-secondary);font-family:var(--font-mono)}
-.site-header nav a{color:var(--nav-secondary);font-family:var(--font-mono)}
-.site-header nav a.active{color:var(--nav-text)}
-.site-header nav a.active:after{background:#1677c8}
-.site-header nav a:hover,.site-header nav a:focus-visible{color:var(--nav-hover)}
-.site-header .menu-toggle{color:var(--nav-text);font-family:var(--font-mono)}
-.site-header .menu-toggle span{color:var(--nav-hover)}
-.skip-link{background:#1677c8;color:#fff;font-family:var(--font-body)}
-.coming-soon h1{font-family:var(--font-display);font-weight:500}
-@media(max-width:760px){.site-header nav{background:rgba(5,20,38,.98);border-bottom-color:var(--nav-border)}}
-@media(max-width:360px){
-  .site-header{gap:10px;padding:0 4.5%}
-  .site-header .brand{gap:8px;font-size:16px}
-  .site-header .rit-logo{width:100px}
-  .site-header .community-wordmark{padding-left:8px}
-  .site-header .menu-toggle{gap:7px;padding:13px 0;min-width:54px;justify-content:center;font-size:12px}
+
+.brand, .community-wordmark {
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.mono, .eyebrow {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+button, input, select, textarea {
+  font-family: var(--font-body);
+}
+
+.home-page, .projects-page, .members-page, .announcements-shell, .committee-page, .join-page, .auth-page, .portal-page, .admin-page {
+  --text-primary: #EEF3F9;
+  --text-secondary: #A8BCD0;
+  --text-muted: #7D95AE;
+  --text-accent: #7EB8E8;
+  color: var(--text-primary);
+}
+
+.site-header, .site-header.is-scrolled {
+  background: var(--nav-surface);
+  color: var(--nav-text);
+  border-bottom: 1px solid var(--nav-border);
+  box-shadow: none;
+}
+
+.site-header .brand, .site-header .community-wordmark .brand-divider {
+  color: var(--nav-text);
+}
+
+.site-header .community-wordmark {
+  border-left-color: var(--nav-border);
+}
+
+.site-header .brand .community-wordmark small, .site-header .header-note {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+}
+
+.site-header nav a {
+  color: var(--nav-secondary);
+  font-family: var(--font-body);
+}
+
+.site-header nav a.active {
+  color: var(--nav-text);
+}
+
+.site-header nav a.active:after {
+  background: var(--accent-solid);
+}
+
+.site-header nav a:hover, .site-header nav a:focus-visible {
+  color: var(--nav-text);
+}
+
+.site-header .menu-toggle {
+  color: var(--nav-text);
+  font-family: var(--font-body);
+}
+
+.site-header .menu-toggle span {
+  color: var(--accent-ink);
+}
+
+.skip-link {
+  background: var(--accent-solid);
+  color: #FFFFFF;
+  font-family: var(--font-body);
+}
+
+.coming-soon h1 {
+  font-family: var(--font-display);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .site-header nav {
+    background: rgba(5, 20, 38, 0.98);
+    border-bottom-color: var(--nav-border);
+  }
+}
+
+@media (max-width: 360px) {
+  .site-header { gap: 12px; padding: 0 16px; }
+  .site-header .brand { gap: 8px; font-size: 16px; }
+  .site-header .rit-logo { width: 96px; }
+  .site-header .community-wordmark { padding-left: 8px; }
+  .site-header .menu-toggle { gap: 8px; padding: 12px 0; min-width: 56px; justify-content: center; font-size: 13px; }
 }

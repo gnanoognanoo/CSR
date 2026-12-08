@@ -128,7 +128,7 @@ export default function AdminDashboard() {
     if (res.error) {
       setAlert({ type: 'error', text: `Failed to save billboard: ${res.error}` });
     } else {
-      setAlert({ type: 'success', text: 'Executive Council Billboard saved! Updates are now live on the Member Portfolio page.' });
+      setAlert({ type: 'success', text: 'Executive Council billboard saved. Updates are live on the Member Portfolio page.' });
     }
   }
 
@@ -158,7 +158,7 @@ export default function AdminDashboard() {
     if (res.error) {
       setAlert({ type: 'error', text: `Approval failed: ${res.error}` });
     } else {
-      setAlert({ type: 'success', text: `Approved! ${app.full_name} has been added to the official member roster.` });
+      setAlert({ type: 'success', text: `${app.full_name} approved and added to the member roster.` });
       setSelectedApplication(null);
       loadApplicationsData();
       loadData();
@@ -271,7 +271,7 @@ export default function AdminDashboard() {
     if (res.error) {
       setAlert({ type: 'error', text: `Restore failed: ${res.error}` });
     } else {
-      setAlert({ type: 'success', text: `Successfully restored ${res.inserted} official roster members in Supabase!` });
+      setAlert({ type: 'success', text: `Restored ${res.inserted} roster members in Supabase.` });
       loadData();
     }
   }

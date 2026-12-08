@@ -1,37 +1,29 @@
 /* ==============================================================================
-   CSR-RIT EXECUTIVE LEADERSHIP & CORE COMMITTEE
+   CSR-RIT Executive Leadership & Core Committee
    Unified Dark Navy 3D Orbital Constellation Architecture
    ============================================================================== */
 
 body:has(.committee-page) {
-  background: #071B33;
+  background: var(--surface-base, #071B33);
 }
 
 .committee-page {
   --cmt-gold: #D9A026;
-  --cmt-gold-glow: #F5C451;
-  --cmt-blue: #58B7E8;
-  --cmt-deep: #7EB8E8;
-  --cmt-ink: #FFFFFF;
-  --cmt-copy: #C7D8E8;
-  --cmt-border: rgba(126, 184, 232, 0.24);
+  --cmt-gold-ink: #6E4B07;
+  --cmt-blue: var(--accent-ink, #7EB8E8);
+  --cmt-deep: var(--accent-ink, #7EB8E8);
+  --cmt-ink: var(--text-primary, #EEF3F9);
+  --cmt-copy: var(--text-secondary, #A8BCD0);
+  --cmt-border: var(--hairline, rgba(238, 243, 249, 0.10));
 }
 
-/* ------------------------------------------------------------------------------
-   FOUNDER 3D BADGE EMBELLISHMENTS (sits on bright metallic 3D hex badge face)
-   ------------------------------------------------------------------------------ */
-.member-node.is-founder-badge .member-badge-label>b {
-  background: linear-gradient(165deg, #4A3305 0%, #855C08 42%, #C28B10 120%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.9));
+/* Founder badge label — solid ink on metallic 3D hex face, no gradient text */
+.member-node.is-founder-badge .member-badge-label > b {
+  color: var(--cmt-gold-ink);
 }
 
-.member-node.is-founder-badge.is-focused .member-badge-label>b {
-  background: linear-gradient(165deg, #4A3305 0%, #C28B10 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
+.member-node.is-founder-badge.is-focused .member-badge-label > b {
+  color: #4A3305;
 }
 
 /* Central Hub Custom Tooltip */

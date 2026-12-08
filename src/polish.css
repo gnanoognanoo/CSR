@@ -1,222 +1,254 @@
 /* ==============================================================================
-   Shared UI polish layer — loaded last.
-   Header, brand lockup, nav buttons, footer and global control sizing.
+   Shared UI chrome & layout layer — loaded last.
+   Quiet navigation, calibrated 4px spacing, nested radii, single easing curve.
    ============================================================================== */
 
-:root { --header-h: 88px; --gutter: clamp(16px, 4vw, 56px); }
-@media (max-width: 760px) { :root { --header-h: 72px; } }
+:root {
+  --header-h: 72px;
+  --gutter: clamp(16px, 4vw, 48px);
+}
+@media (max-width: 760px) {
+  :root { --header-h: 64px; }
+}
 
 /* ---------- Header ---------- */
 .site-header {
   height: var(--header-h);
   padding: 0 var(--gutter);
-  gap: clamp(16px, 2vw, 28px);
+  gap: clamp(16px, 2vw, 24px);
   display: flex;
   align-items: center;
   justify-content: space-between;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .site-header .header-note { display: none; }
 
 /* Brand lockup: transparent RIT logo + CSR—RIT wordmark */
-.brand { gap: 16px; align-items: center; }
+.brand {
+  gap: 16px;
+  align-items: center;
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
 .rit-logo { width: auto; max-width: none; object-fit: contain; }
-.site-header .rit-logo { height: 36px; width: auto; }
+.site-header .rit-logo { height: 32px; width: auto; }
 .community-wordmark {
-  font-size: 21px;
+  font-size: 18px;
   line-height: 1;
   padding-left: 16px;
-  border-left: 1px solid var(--line);
+  border-left: 1px solid var(--hairline);
 }
-.site-header .community-wordmark small {
-  display: none;
-}
+.site-header .community-wordmark small { display: none; }
 .footer .brand .community-wordmark small {
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  margin-top: 6px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  margin-top: 4px;
   white-space: nowrap;
 }
-.site-header.is-light {
-  background: var(--nav-surface, rgba(255, 255, 255, .88)) !important;
-  color: var(--nav-text, #101820);
-  border-bottom-color: var(--nav-border, rgba(15, 35, 50, .14));
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 2px 14px rgba(6, 26, 46, .04);
-}
-.site-header.is-light.is-scrolled {
-  background: rgba(255, 255, 255, .94) !important;
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 4px 20px rgba(15, 35, 50, .06);
-}
-.site-header.is-light .community-wordmark { border-left-color: rgba(15, 35, 50, .16); }
 
-/* Nav links — single-line, clean rhythm without multi-line wrapping */
+/* Nav links — quiet, sentence case, 4px rhythm */
 .site-header nav {
   display: flex;
   align-items: center;
-  gap: clamp(14px, 1.8vw, 26px);
+  gap: clamp(16px, 2vw, 24px);
   margin-left: auto;
 }
 .site-header nav a {
   font-family: var(--font-body);
-  font-weight: 500;
-  font-size: 12.5px;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-weight: 400;
+  font-size: 14px;
+  letter-spacing: 0;
+  text-transform: none;
   padding: 8px 0;
   white-space: nowrap !important;
   display: inline-flex;
   align-items: center;
   position: relative;
   flex-shrink: 0;
+  color: var(--text-secondary);
+  transition: color 150ms var(--ease-out);
 }
-.site-header nav a.active:after { bottom: 0; width: 16px; }
-.site-header.is-light nav a { color: #46515c; }
-.site-header.is-light nav a.active { color: #101820; }
-.site-header.is-light nav a:hover,
-.site-header.is-light nav a:focus-visible { color: #116ea8; }
+.site-header nav a:hover,
+.site-header nav a:focus-visible {
+  color: var(--text-primary);
+}
+.site-header nav a.active {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+.site-header nav a.active:after {
+  bottom: 0;
+  width: 16px;
+  height: 2px;
+  background: var(--accent-solid);
+}
 
 @media (max-width: 1360px) and (min-width: 1141px) {
-  .site-header nav { gap: clamp(10px, 1.2vw, 16px); }
-  .site-header nav a { font-size: 11.5px; }
-  .site-header nav .nav-actions { gap: 6px; margin-left: 2px; }
-  .site-header nav .nav-actions a.nav-pill { padding: 0 12px; font-size: 11.5px; }
+  .site-header nav { gap: 16px; }
+  .site-header nav a { font-size: 13px; }
+  .site-header nav .nav-actions { gap: 12px; margin-left: 8px; }
+  .site-header nav .nav-actions a.nav-pill { padding: 0 12px; font-size: 13px; }
 }
 
-/* Action buttons (Join / Sign In) — sleek & proportional */
+/* Action cluster — quiet Sign in link + single primary button */
 .site-header nav .nav-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-left: 6px;
+  gap: 16px;
+  margin-left: 8px;
+  padding-left: 16px;
+  border-left: 1px solid var(--hairline);
   flex-shrink: 0;
 }
+
+.site-header nav .nav-actions a.nav-signin {
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 8px 4px;
+  text-transform: none;
+  letter-spacing: 0;
+  transition: color 150ms var(--ease-out);
+}
+.site-header nav .nav-actions a.nav-signin:hover,
+.site-header nav .nav-actions a.nav-signin:focus-visible,
+.site-header nav .nav-actions a.nav-signin.active {
+  color: var(--text-primary);
+}
+.site-header nav .nav-actions a.nav-signin:after { content: none; }
+
 .site-header nav .nav-actions a.nav-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 38px;
+  min-height: 36px;
   padding: 0 16px;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .05em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   white-space: nowrap !important;
   flex-shrink: 0;
-  transition: background-color .2s, border-color .2s, color .2s, box-shadow .2s;
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), transform 120ms var(--ease-out);
 }
 .site-header nav .nav-actions a.nav-pill:after { content: none; }
-.nav-pill-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #39d353; box-shadow: 0 0 0 3px rgba(57, 211, 83, .22);
-  flex-shrink: 0;
-}
 
-/* Primary (Join) — same on every surface */
+/* Single primary nav action (Join) */
 .site-header nav .nav-actions a.nav-pill--primary,
 .site-header nav .nav-actions a.nav-pill--primary.active {
-  background: #1677c8; border-color: #1677c8; color: #fff;
+  background: var(--accent-solid);
+  border-color: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .site-header nav .nav-actions a.nav-pill--primary:hover,
 .site-header nav .nav-actions a.nav-pill--primary:focus-visible {
-  background: #1b85df; border-color: #1b85df; color: #fff;
-  box-shadow: 0 6px 18px rgba(22, 119, 200, .35);
+  background: var(--accent-hover);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #FFFFFF;
 }
-
-/* Outline (Sign In) — dark surfaces */
-.site-header nav .nav-actions a.nav-pill--outline {
-  background: rgba(255, 255, 255, .04);
-  border-color: rgba(255, 255, 255, .45);
-  color: #fff;
-}
-.site-header nav .nav-actions a.nav-pill--outline:hover,
-.site-header nav .nav-actions a.nav-pill--outline:focus-visible,
-.site-header nav .nav-actions a.nav-pill--outline.active {
-  background: rgba(255, 255, 255, .12);
-  border-color: #fff;
-  color: #fff;
-}
-/* Outline (Sign In) — light surfaces */
-.site-header.is-light nav .nav-actions a.nav-pill--outline {
-  background: #fff;
-  border-color: rgba(15, 35, 50, .28);
-  color: #101820;
-}
-.site-header.is-light nav .nav-actions a.nav-pill--outline:hover,
-.site-header.is-light nav .nav-actions a.nav-pill--outline:focus-visible {
-  background: #edf6fc;
-  border-color: #116ea8;
-  color: #116ea8;
+.site-header nav .nav-actions a.nav-pill--primary:active {
+  transform: scale(0.98);
 }
 
 /* Menu toggle */
 .site-header .menu-toggle {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: .1em;
+  letter-spacing: 0;
+  text-transform: none;
   min-height: 44px;
   padding: 0 4px 0 12px;
 }
 
-/* ---------- Medium screens: tighten ---------- */
+/* ---------- Medium screens ---------- */
 @media (max-width: 1360px) {
-  .site-header { gap: 18px; }
-  .site-header .rit-logo { height: 34px; }
-  .community-wordmark { font-size: 20px; padding-left: 14px; }
-  .brand { gap: 14px; }
+  .site-header { gap: 16px; }
+  .site-header .rit-logo { height: 28px; }
+  .community-wordmark { font-size: 17px; padding-left: 12px; }
+  .brand { gap: 12px; }
 }
 
 /* ---------- Collapsed navigation (tablet + phone) ---------- */
 @media (max-width: 1140px) {
   .site-header .menu-toggle {
-    display: flex; gap: 12px; margin-left: auto; align-items: center;
-    background: transparent; border: 0; cursor: pointer;
-    font-family: var(--font-mono); text-transform: uppercase;
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-family: var(--font-body);
+    text-transform: none;
   }
-  .site-header .menu-toggle span { font-size: 22px; line-height: 1; }
+  .site-header .menu-toggle span { font-size: 20px; line-height: 1; }
   .site-header nav {
     display: none;
-    position: absolute; left: 0; right: 0; top: var(--header-h);
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: var(--header-h);
     margin: 0;
     padding: 8px var(--gutter) 24px;
-    background: var(--nav-surface);
-    backdrop-filter: blur(16px);
-    border-bottom: 1px solid var(--nav-border);
-    box-shadow: 0 18px 40px rgba(3, 15, 28, .25);
+    background: rgba(5, 20, 38, 0.98);
+    border-bottom: 1px solid var(--hairline);
+    box-shadow: 0 12px 32px rgba(2, 10, 20, 0.45);
   }
-  .site-header.is-dark nav { background: rgba(6, 22, 40, .98); }
-  .site-header.is-light nav { background: rgba(255, 255, 255, .99); }
   .site-header nav.is-open { display: flex; flex-direction: column; align-items: stretch; gap: 0; }
   .site-header nav a,
   .site-header nav a:not(:first-child) {
-    display: block; width: auto;
+    display: block;
+    width: auto;
     font-size: 15px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--nav-border);
+    padding: 12px 0;
+    border-bottom: 1px solid var(--hairline);
   }
-  .site-header nav a.active:after { bottom: 10px; }
-  .site-header nav .nav-actions { margin: 20px 0 0; gap: 12px; }
-  .site-header nav .nav-actions a.nav-pill { flex: 1; min-height: 48px; font-size: 14px; border-bottom-width: 1px; }
+  .site-header nav a.active:after { bottom: 8px; }
+  .site-header nav .nav-actions {
+    margin: 16px 0 0;
+    padding-left: 0;
+    border-left: 0;
+    gap: 12px;
+  }
+  .site-header nav .nav-actions a.nav-pill {
+    flex: 1;
+    min-height: 44px;
+    font-size: 14px;
+    border-bottom-width: 1px;
+  }
+  .site-header nav .nav-actions a.nav-signin {
+    flex: 1;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--hairline-strong);
+    border-radius: var(--radius-md);
+    padding: 0 16px;
+  }
 }
+
 @media (max-width: 760px) {
   .site-header { padding: 0 20px; }
-  .site-header .rit-logo { height: 30px; }
-  .community-wordmark { font-size: 18px; padding-left: 12px; }
+  .site-header .rit-logo { height: 28px; }
+  .community-wordmark { font-size: 16px; padding-left: 12px; }
   .brand { gap: 12px; }
 }
 @media (max-width: 370px) {
   .site-header { gap: 12px; padding: 0 16px; }
-  .site-header .rit-logo { height: 26px; }
-  .community-wordmark { font-size: 16px; padding-left: 10px; }
-  .brand { gap: 10px; }
+  .site-header .rit-logo { height: 24px; }
+  .community-wordmark { font-size: 16px; padding-left: 8px; }
+  .brand { gap: 8px; }
   .site-header nav .nav-actions { flex-direction: column; align-items: stretch; }
 }
 @media (max-width: 340px) {
@@ -224,30 +256,69 @@
 }
 
 /* ---------- Footer ---------- */
-.footer { padding: 40px var(--gutter); gap: 32px; }
-.footer .brand { gap: 18px; }
-.footer .rit-logo { width: auto; height: 40px; }
-.footer .community-wordmark { font-size: 22px; }
-.footer .brand .community-wordmark small { display: block; }
-.footer > .mono { font-size: 11px; line-height: 1.9; letter-spacing: .12em; }
-.footer .footer-top-link {
-  display: inline-flex; align-items: center; gap: 8px;
-  min-height: 44px; padding: 0 4px;
-  font-size: 12px; letter-spacing: .12em;
+.footer {
+  padding: 32px var(--gutter);
+  gap: 32px;
+  border-top: 1px solid var(--hairline);
 }
-.footer--light .community-wordmark { border-left-color: rgba(15, 35, 50, .16); }
+.footer .brand { gap: 16px; }
+.footer .rit-logo { width: auto; height: 36px; }
+.footer .community-wordmark { font-size: 18px; }
+.footer .brand .community-wordmark small { display: block; }
+.footer > .mono {
+  font-size: 12px;
+  line-height: 1.7;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-muted);
+}
+.footer .footer-top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 4px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--text-secondary);
+  transition: color 150ms var(--ease-out);
+}
+.footer .footer-top-link:hover { color: var(--text-primary); }
+
 @media (max-width: 760px) {
-  .footer { padding: 32px 20px; gap: 20px; }
-  .footer .rit-logo { height: 32px; }
-  .footer .community-wordmark { font-size: 19px; }
-  .footer p { font-size: 11px !important; }
+  .footer { padding: 24px 20px; gap: 20px; }
+  .footer .rit-logo { height: 28px; }
+  .footer .community-wordmark { font-size: 16px; }
+  .footer p { font-size: 12px !important; }
   .footer > .footer-top-link { font-size: 12px; }
-  .footer .brand .community-wordmark small { white-space: normal; max-width: 150px; }
+  .footer .brand .community-wordmark small { white-space: normal; max-width: 160px; }
 }
 
 /* ---------- Generic controls ---------- */
-.outline-link { padding: 14px 24px; font-size: 15px; border-radius: 4px; min-height: 48px; display: inline-flex; align-items: center; }
-.skip-link { border-radius: 4px; font-size: 15px; }
-.eyebrow { font-size: 11px; }
-.coming-soon { padding-top: calc(var(--header-h) + 96px); }
-@media (max-width: 760px) { .coming-soon { padding-top: calc(var(--header-h) + 64px); } }
+.outline-link {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out);
+}
+.outline-link:hover {
+  background: rgba(238, 243, 249, 0.08);
+  border-color: rgba(238, 243, 249, 0.28);
+}
+.skip-link { border-radius: var(--radius-sm); font-size: 14px; }
+.eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.coming-soon { padding-top: calc(var(--header-h) + 80px); }
+@media (max-width: 760px) { .coming-soon { padding-top: calc(var(--header-h) + 48px); } }

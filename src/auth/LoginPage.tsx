@@ -54,7 +54,7 @@ export default function LoginPage() {
         setErrorMsg(msg);
         window.history.replaceState(null, '', window.location.pathname);
       } else if (type === 'signup') {
-        setSuccessMsg('Email verified successfully! Welcome to the CSR Community. Accessing your portal…');
+        setSuccessMsg('Email verified. Redirecting to your member portal…');
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
@@ -117,7 +117,7 @@ export default function LoginPage() {
           setVerificationSentEmail(res.email || email);
           setResendCooldown(60);
         } else {
-          setSuccessMsg('Account created and signed in! Loading your portal…');
+          setSuccessMsg('Account created and signed in. Loading your portal…');
           navigate(from, { replace: true });
         }
       } else {
@@ -145,30 +145,22 @@ export default function LoginPage() {
         paused={false}
       />
       <div className="auth-card-wrap">
-        <div className="auth-medallion" aria-hidden="true">
-          <img src="/brand/rit-emblem.png" alt="" />
-          <strong>CSR-RIT</strong>
-          <small>PORTAL</small>
-        </div>
-
         <div className="auth-card">
           <div className="auth-header">
-            <Label>CSR-RIT / ACCESS GATEWAY</Label>
+            <Label>CSR-RIT / Member access</Label>
             <h1>
-              {verificationSentEmail ? (
-                'Verify Email'
-              ) : isSignUp ? (
-                <>Create Account<span>.</span></>
-              ) : (
-                <>Portal Sign In<span>.</span></>
-              )}
+              {verificationSentEmail
+                ? 'Verify email'
+                : isSignUp
+                ? 'Create account'
+                : 'Portal sign in'}
             </h1>
             <p>
               {verificationSentEmail
                 ? 'Complete your registration to activate your CSR student engineer profile.'
                 : isSignUp
                 ? 'Join the CSR engineering community to manage your portfolio and division access.'
-                : 'Sign in to access your member dashboard, division assets, and admin controls.'}
+                : 'Sign in to access your member dashboard, division records, and admin controls.'}
             </p>
           </div>
 
@@ -183,11 +175,15 @@ export default function LoginPage() {
         {/* VERIFICATION SENT SCREEN */}
         {verificationSentEmail ? (
           <div className="verification-screen">
-            <div className="verification-icon">✉</div>
-            <h2 style={{ fontSize: '20px', margin: '0 0 10px' }}>Verification Email Sent</h2>
-            <p className="body-copy" style={{ fontSize: '14px', margin: '0' }}>
-              We've dispatched a secure confirmation link to:<br />
-              <strong style={{ color: 'var(--white)', fontSize: '15px' }}>{verificationSentEmail}</strong>
+            <div className="verification-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="2" y="4" width="20" height="16" rx="2" />
+                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+              </svg>
+            </div>
+            <h2 style={{ fontSize: '20px', fontWeight: 500, margin: '0 0 8px' }}>Verification email sent</h2>
+            <p className="body-copy" style={{ fontSize: '14px', margin: '0', color: 'var(--auth-copy)' }}>
+              Confirmation link sent to <strong style={{ color: 'var(--auth-ink)', fontWeight: 500 }}>{verificationSentEmail}</strong>
             </p>
 
             <div className="verification-steps">
@@ -275,12 +271,12 @@ export default function LoginPage() {
             <form className="auth-form" onSubmit={handleSubmit}>
               {isSignUp && (
                 <div className="form-group">
-                  <label className="form-label" htmlFor="auth-fullname">Full Name</label>
+                  <label className="form-label" htmlFor="auth-fullname">Full name</label>
                   <input
                     id="auth-fullname"
                     className="form-input"
                     type="text"
-                    placeholder="e.g. Anto Jenishia A"
+                    placeholder="Anto Jenishia A"
                     value={fullName}
                     onChange={e => setFullName(e.target.value)}
                     required
@@ -291,13 +287,13 @@ export default function LoginPage() {
 
               <div className="form-group">
                 <label className="form-label" htmlFor="auth-email">
-                  Email Address
+                  Email address
                 </label>
                 <input
                   id="auth-email"
                   className="form-input"
                   type="email"
-                  placeholder="e.g. member@ritchennai.edu.in"
+                  placeholder="member@ritchennai.edu.in"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   required
@@ -314,7 +310,7 @@ export default function LoginPage() {
                   id="auth-password"
                   className="form-input"
                   type="password"
-                  placeholder="••••••••••••"
+                  placeholder="Enter password"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
@@ -329,12 +325,12 @@ export default function LoginPage() {
                 className="auth-btn-primary"
                 disabled={submitting || !isConfigured}
               >
-                {submitting ? 'Authenticating…' : isSignUp ? 'Create CSR Account' : 'Sign In to Portal'}
+                {submitting ? 'Signing in…' : isSignUp ? 'Create account' : 'Sign in'}
               </button>
             </form>
 
             <div className="auth-hint">
-              <strong>Email Verification Note:</strong> When enabled in Supabase, check your inbox and click the confirmation link to verify your email.
+              <strong>Email verification:</strong> When enabled, confirm your account using the link sent to your inbox.
             </div>
           </>
         )}

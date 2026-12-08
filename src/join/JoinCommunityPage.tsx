@@ -105,20 +105,15 @@ export default function JoinCommunityPage() {
         />
 
         <div className="join-success-card">
-          <div className="join-success-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+          <div className="join-success-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 6L9 17l-5-5" />
             </svg>
           </div>
 
           <div>
-            <span className="join-badge-pill" style={{ marginBottom: '12px' }}>
-              <span className="join-badge-dot" />
-              TRANSMITTED TO CSR EXECUTIVE COMMITTEE
-            </span>
-            <h1 className="join-success-title">
-              Application <span className="accent">Submitted.</span>
-            </h1>
+            <span className="join-meta-line">Received by CSR Executive Committee</span>
+            <h1 className="join-success-title">Application submitted</h1>
           </div>
 
           <p className="join-success-desc">
@@ -136,10 +131,10 @@ export default function JoinCommunityPage() {
 
           <div className="join-success-actions">
             <Link className="join-btn-orbit" to="/members">
-              Explore Member Orbit →
+              Explore member orbit
             </Link>
             <Link className="join-btn-home" to="/">
-              Return to Home
+              Return home
             </Link>
           </div>
         </div>
@@ -159,53 +154,47 @@ export default function JoinCommunityPage() {
       />
 
       <div className="join-container">
-        {/* Top 3D Header */}
+        {/* Page Header */}
         <div className="join-hero-wrap">
-          <div className="join-medallion" aria-hidden="true">
-            <img src="/brand/rit-emblem.png" alt="" />
-            <strong>RIT</strong>
-          </div>
-
-          <div className="join-badge-pill">
-            <span className="join-badge-dot" />
-            ROUND 01 ADMISSIONS · 7 DIVISIONS OPEN
+          <div className="join-meta-line">
+            Round 01 admissions · 7 technical divisions
           </div>
 
           <h1 className="join-title">
-            Join the <span className="accent">Community.</span>
+            Join the <span className="accent">community</span>
           </h1>
 
           <p className="join-subtitle">
-            CSR is an autonomous student engineering collective at Rajalakshmi Institute of Technology dedicated to advancing robotics, intelligent systems, hardware architecture, and software engineering.
+            CSR is a student engineering collective at Rajalakshmi Institute of Technology advancing robotics, intelligent systems, hardware architecture, and software engineering.
           </p>
         </div>
 
         {/* Eligibility Criteria Cards */}
         <div className="join-criteria-panel">
           <div className="join-panel-head">
-            <span className="join-panel-label">Cohort Admissions Criteria</span>
-            <span className="join-panel-meta">ACADEMIC YEAR 2026—2027</span>
+            <span className="join-panel-label">Cohort admissions criteria</span>
+            <span className="join-panel-meta">Academic year 2026–2027</span>
           </div>
           <div className="join-criteria-grid">
             <div className="join-criteria-card">
-              <span className="join-criteria-num">01 / ENROLLED UNDERGRADUATE</span>
-              <div className="join-criteria-title">RIT Student</div>
+              <span className="join-criteria-num">01 / Enrollment</span>
+              <div className="join-criteria-title">RIT undergraduate</div>
               <p className="join-criteria-desc">
-                Must be an actively enrolled undergraduate student at Rajalakshmi Institute of Technology across any department or year.
+                Actively enrolled undergraduate student at Rajalakshmi Institute of Technology across any department or year.
               </p>
             </div>
             <div className="join-criteria-card">
-              <span className="join-criteria-num">02 / ACTIVE COMMITMENT</span>
-              <div className="join-criteria-title">4–6 Hours Weekly</div>
+              <span className="join-criteria-num">02 / Commitment</span>
+              <div className="join-criteria-title">4–6 hours weekly</div>
               <p className="join-criteria-desc">
-                Able to commit 4–6 hours weekly for laboratory sprint builds, research publications, hackathons, and community reviews.
+                Able to commit 4–6 hours weekly for lab builds, research publications, hackathons, and technical reviews.
               </p>
             </div>
             <div className="join-criteria-card">
-              <span className="join-criteria-num">03 / BUILDER MINDSET</span>
-              <div className="join-criteria-title">Relentless Curiosity</div>
+              <span className="join-criteria-num">03 / Practice</span>
+              <div className="join-criteria-title">Hands-on building</div>
               <p className="join-criteria-desc">
-                Obsession with building tangible engineering prototypes, eagerness to learn first-principles, and drive to collaborate cross-divisionally.
+                Focus on building working engineering prototypes, learning from first principles, and collaborating across divisions.
               </p>
             </div>
           </div>
@@ -213,9 +202,11 @@ export default function JoinCommunityPage() {
 
         {/* Global Feedback Alert */}
         {errorMsg && (
-          <div className="join-alert error">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
+          <div className="join-alert error" role="alert">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
             </svg>
             <span>{errorMsg}</span>
           </div>
@@ -514,20 +505,11 @@ export default function JoinCommunityPage() {
                   className="join-submit-btn"
                   disabled={submitting}
                 >
-                  {submitting ? (
-                    <>
-                      <span className="join-badge-dot" />
-                      Submitting Dossier…
-                    </>
-                  ) : (
-                    <>
-                      Transmit Application →
-                    </>
-                  )}
+                  {submitting ? 'Submitting application…' : 'Submit application'}
                 </button>
 
                 <Link to="/" className="join-cancel-link">
-                  Return to Home
+                  Cancel
                 </Link>
               </div>
             </div>

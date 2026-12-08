@@ -34,8 +34,8 @@
 .home-page .experience .year-distribution p:not(.eyebrow) {
   font-family: var(--home-body);
   font-weight: 400;
-  letter-spacing: -.012em;
-  line-height: 1.7;
+  letter-spacing: 0;
+  line-height: 1.65;
   color: var(--home-body-text);
   text-shadow: var(--home-shadow);
 }
@@ -45,12 +45,13 @@
 }
 
 .home-page .experience .prose .lead {
-  letter-spacing: -.012em;
-  line-height: 1.7;
+  letter-spacing: 0;
+  line-height: 1.6;
 }
 
 .home-page .experience .prose em {
-  color: var(--home-text);
+  font-style: normal;
+  color: var(--home-annotation);
 }
 
 .home-page .experience .prose .domain-intro {
@@ -62,10 +63,11 @@
 .home-page .experience :is(.story-beat:not(.hero), .community-numbers) .eyebrow,
 .home-page .experience :is(.campus-caption.mono, .technical-rule, .system-origin.mono, .engineering-system li .mono, .process-node.mono, .scene-note.mono, .scene-caption.mono, .philosophy-row > .mono, .opportunity-list .mono, .stat-big .mono, .team-line span, .year-key, .directory-heading > .mono, .division-index.mono, .division-count.mono, .division-detail > .mono, .digital-panel > .mono, .digital-areas span) {
   font-family: var(--home-mono);
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  line-height: 1.7;
+  font-weight: 400;
+  letter-spacing: .02em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
   color: var(--home-annotation);
   text-shadow: var(--home-shadow);
 }
@@ -87,8 +89,8 @@
 .home-page .experience .engineering-system li {
   font-family: var(--home-body);
   font-weight: 400;
-  letter-spacing: -.012em;
-  line-height: 1.7;
+  letter-spacing: 0;
+  line-height: 1.65;
   color: var(--home-text);
   text-shadow: var(--home-shadow);
 }
@@ -102,10 +104,11 @@
 .home-page .experience .process-scale > span,
 .home-page .experience .process-scale small {
   font-family: var(--home-mono);
-  font-weight: 500;
-  letter-spacing: .14em;
-  text-transform: uppercase;
-  line-height: 1.7;
+  font-weight: 400;
+  letter-spacing: .02em;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
   color: var(--home-secondary);
 }
 
@@ -195,8 +198,9 @@
 
 .home-page .experience .digital-tabs .mono {
   font-family: var(--home-mono);
-  font-weight: 500;
-  letter-spacing: .14em;
+  font-weight: 400;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
   color: var(--home-secondary);
 }
 

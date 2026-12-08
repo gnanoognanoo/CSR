@@ -1,10 +1,10 @@
 .members-page {
-  --member-ink: #FFFFFF;
-  --member-body: #C7D8E8;
-  --member-meta: #8FA3B8;
-  --member-blue: #58B7E8;
-  --member-deep: #7EB8E8;
-  --member-line: rgba(126, 184, 232, .22);
+  --member-ink: var(--text-primary, #EEF3F9);
+  --member-body: var(--text-secondary, #A8BCD0);
+  --member-meta: var(--text-muted, #7D95AE);
+  --member-blue: var(--accent-ink, #7EB8E8);
+  --member-deep: var(--accent-ink, #7EB8E8);
+  --member-line: var(--hairline, rgba(238, 243, 249, .10));
   position: fixed;
   inset: var(--header-h) 0 0;
   height: calc(100dvh - var(--header-h));
@@ -46,29 +46,29 @@
 }
 
 .member-eyebrow {
-  font: 11px var(--font-mono);
-  letter-spacing: .15em;
+  font: 400 12px var(--font-mono);
+  letter-spacing: .02em;
   color: var(--member-deep);
   display: flex;
   align-items: center;
   gap: 10px;
-  margin: 0 0 7px
+  margin: 0 0 4px
 }
 
 .member-eyebrow>span {
-  width: 22px;
-  height: 1px;
-  background: var(--member-blue)
+  width: 20px;
+  height: 2px;
+  background: var(--accent-solid, #1677C8)
 }
 
 .member-topline h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 31px;
-  font-weight: 600;
-  line-height: 1.05;
-  letter-spacing: -.055em;
-  text-transform: uppercase
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -.03em;
+  text-transform: none
 }
 
 .member-topline h1>span {
@@ -78,9 +78,9 @@
 .member-topline h1 small {
   font-family: var(--font-body);
   font-size: 13px;
-  letter-spacing: -.01em;
+  letter-spacing: 0;
   color: var(--member-body);
-  margin-left: 17px;
+  margin-left: 16px;
   font-weight: 400;
   text-transform: none
 }
@@ -88,46 +88,45 @@
 .member-topline-actions {
   display: flex;
   align-items: center;
-  gap: 24px
+  gap: 20px
 }
 
 .member-topline-actions>span {
-  font: 11px var(--font-mono);
-  letter-spacing: .1em;
+  font: 400 12px var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
   color: var(--member-meta)
 }
 
 .member-topline-actions>button {
-  font: 11px var(--font-display);
-  font-weight: 600;
-  letter-spacing: .035em;
-  text-transform: uppercase;
-  background: rgba(10, 32, 60, .86);
-  color: #FFFFFF;
-  border: 1px solid rgba(126, 184, 232, .28);
-  border-radius: 6px;
-  padding: 11px 17px;
-  box-shadow: 0 8px 24px rgba(3, 12, 24, .35);
-  transition: color .2s, background .2s, border-color .2s, box-shadow .2s
+  font: 500 13px var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--surface-raised, #112C4E);
+  color: var(--member-ink);
+  border: 1px solid var(--hairline-strong, rgba(238, 243, 249, .16));
+  border-radius: 8px;
+  padding: 8px 16px;
+  min-height: 36px;
+  transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out)
 }
 
 .member-topline-actions>button:hover {
-  background: rgba(22, 119, 200, .22);
-  border-color: #58B7E8;
-  box-shadow: 0 8px 24px rgba(3, 12, 24, .45)
+  background: #16365E;
+  border-color: rgba(238, 243, 249, .28)
 }
 
 .member-topline-actions>button:active,
 body:has(.members-directory[open]) .member-topline-actions>button {
-  background: #1677C8;
-  border-color: #58B7E8;
+  background: var(--accent-solid, #1677C8);
+  border-color: var(--accent-solid, #1677C8);
   color: #fff
 }
 
 .member-topline-actions>button>span {
-  margin-left: 23px;
+  margin-left: 16px;
   color: var(--member-blue);
-  transition: color .2s, transform .2s
+  transition: color 150ms var(--ease-out), transform 150ms var(--ease-out)
 }
 
 .member-topline-actions>button:hover>span {
