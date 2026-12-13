@@ -54,6 +54,22 @@ function collectCssForEntry(manifest, entryKey, seen = new Set()) {
   return Array.from(new Set(css));
 }
 
+function collectAssetsForEntry(manifest, entryKey, seen = new Set(), out = { js: new Set(), css: new Set() }) {
+  if (!entryKey || seen.has(entryKey)) return out;
+  seen.add(entryKey);
+  const chunk = manifest[entryKey];
+  if (!chunk || chunk.isEntry) return out;
+  // Skip already-loaded root / non-orbit chunks so idle prefetch stays focused on Orbit + 3D.
+  if (chunk.file && /(?:vendor-react|vendor-supabase|supabase-|LoginPage|AdminDashboard|MemberPortalPage|JoinCommunityPage)/.test(chunk.file)) {
+    return out;
+  }
+  if (chunk.file?.endsWith('.js')) out.js.add(`/${chunk.file}`);
+  for (const cssFile of chunk.css ?? []) out.css.add(`/${cssFile}`);
+  for (const imp of chunk.imports ?? []) collectAssetsForEntry(manifest, imp, seen, out);
+  for (const dyn of chunk.dynamicImports ?? []) collectAssetsForEntry(manifest, dyn, seen, out);
+  return out;
+}
+
 function getFontPreloadLinks() {
   const assetsDir = path.join(distDir, 'assets');
   if (!existsSync(assetsDir)) return '';
@@ -125,6 +141,18 @@ async function run() {
       cssLinks: routeCssFiles.length,
     });
   }
+
+  // Emit a tiny network-only prefetch manifest for post-Home idle warming
+  // (kept out of index.html so root HTML never references vendor-three).
+  const orbitPrefetchAssets = { js: new Set(), css: new Set() };
+  for (const routePath of ['/projects', '/members', '/committee']) {
+    const manifestKey = resolveManifestKey(manifest, ROUTE_ENTRY_MODULES[routePath]);
+    if (manifestKey) collectAssetsForEntry(manifest, manifestKey, new Set(), orbitPrefetchAssets);
+  }
+  const prefetchPayload = {
+    assets: [...orbitPrefetchAssets.css, ...orbitPrefetchAssets.js],
+  };
+  writeFileSync(path.join(distDir, 'orbit-prefetch-manifest.json'), JSON.stringify(prefetchPayload), 'utf8');
 
   // Clean temporary SSR bundle directory & Vite manifest metadata before deploy
   rmSync(ssrDir, { recursive: true, force: true });
