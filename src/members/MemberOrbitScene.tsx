@@ -51,9 +51,33 @@ function hexPath(context: CanvasRenderingContext2D, cx: number, cy: number, radi
   context.closePath()
 }
 
-function badgeTexture(ordinal: number, focused: boolean, accent: DivisionAccent): CanvasTexture {
+const BADGE_TEXTURE_CACHE = new Map<string, CanvasTexture>()
+const MAX_CACHED_BADGE_TEXTURES = 48
+
+function getCachedBadgeTexture(ordinal: number, accent: DivisionAccent): CanvasTexture {
+  const key = `${ordinal}:${accent.accent}:${accent.label}`
+  const existing = BADGE_TEXTURE_CACHE.get(key)
+  if (existing) {
+    // Refresh LRU order
+    BADGE_TEXTURE_CACHE.delete(key)
+    BADGE_TEXTURE_CACHE.set(key, existing)
+    return existing
+  }
+  const created = badgeTexture(ordinal, accent)
+  BADGE_TEXTURE_CACHE.set(key, created)
+  if (BADGE_TEXTURE_CACHE.size > MAX_CACHED_BADGE_TEXTURES) {
+    const oldestKey = BADGE_TEXTURE_CACHE.keys().next().value
+    if (oldestKey) {
+      BADGE_TEXTURE_CACHE.get(oldestKey)?.dispose()
+      BADGE_TEXTURE_CACHE.delete(oldestKey)
+    }
+  }
+  return created
+}
+
+function badgeTexture(ordinal: number, accent: DivisionAccent): CanvasTexture {
   const canvas = document.createElement('canvas')
-  canvas.width = 904; canvas.height = 800
+  canvas.width = 512; canvas.height = 454
   const context = canvas.getContext('2d')!
   const printScale = canvas.width / 1024
   context.scale(printScale, printScale)
@@ -62,7 +86,7 @@ function badgeTexture(ordinal: number, focused: boolean, accent: DivisionAccent)
 
   // Face: bright centre fading into a soft division tint.
   const face = context.createRadialGradient(cx, cy - 40, 60, cx, cy, 620)
-  face.addColorStop(0, '#FFFFFF'); face.addColorStop(.42, '#FAFCFD'); face.addColorStop(1, withAlpha(accent.accent, focused ? .26 : .2))
+  face.addColorStop(0, '#FFFFFF'); face.addColorStop(.42, '#FAFCFD'); face.addColorStop(1, withAlpha(accent.accent, .22))
   context.fillStyle = '#F4F8FB'; context.fillRect(0, 0, 1024, H)
   context.fillStyle = face; context.fillRect(0, 0, 1024, H)
 
@@ -79,13 +103,13 @@ function badgeTexture(ordinal: number, focused: boolean, accent: DivisionAccent)
   context.restore()
 
   // Concentric hex rings around the monogram.
-  context.lineWidth = 6; context.strokeStyle = withAlpha(accent.accent, focused ? .42 : .3)
+  context.lineWidth = 6; context.strokeStyle = withAlpha(accent.accent, .34)
   hexPath(context, cx, cy, 300); context.stroke()
   context.setLineDash([16, 16]); context.lineWidth = 4; context.strokeStyle = withAlpha(accent.accent, .32)
   hexPath(context, cx, cy, 360); context.stroke(); context.setLineDash([])
 
   // Corner brackets framing the initials.
-  context.strokeStyle = accent.accent; context.lineWidth = focused ? 12 : 10; context.lineCap = 'round'
+  context.strokeStyle = accent.accent; context.lineWidth = 10; context.lineCap = 'round'
   const bx = 250, by = 175
   for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
     const x = cx + sx * bx, y = cy + sy * by
@@ -98,12 +122,12 @@ function badgeTexture(ordinal: number, focused: boolean, accent: DivisionAccent)
   context.fillText(`CSR · ${String(ordinal).padStart(3, '0')}`, cx, 104)
   context.fillStyle = accent.accent
   for (const x of [cx - 190, cx + 190]) { context.save(); context.translate(x, 104); context.rotate(Math.PI / 4); context.fillRect(-11, -11, 22, 22); context.restore() }
-  context.fillRect(cx - 170, 156, 340, focused ? 12 : 10)
+  context.fillRect(cx - 170, 156, 340, 10)
 
   // Monogram underline.
   const underline = context.createLinearGradient(cx - 90, 0, cx + 90, 0)
   underline.addColorStop(0, withAlpha(accent.accent, 0)); underline.addColorStop(.5, accent.accent); underline.addColorStop(1, withAlpha(accent.accent, 0))
-  context.fillStyle = underline; context.fillRect(cx - 130, cy + 118, 260, focused ? 10 : 8)
+  context.fillStyle = underline; context.fillRect(cx - 130, cy + 118, 260, 8)
 
   // Footer: division plate.
   const label = accent.label.toUpperCase()
@@ -151,9 +175,8 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
   const group = useRef<Group>(null)
   const { size } = useThree()
   const layout = getMemberOrbitLayout(size.width, size.height, scene.compact)
-  const focused = slot.position === scene.focusedPosition
   const accent = useMemo(() => getDivisionAccent(slot.member), [slot.member])
-  const texture = useMemo(() => badgeTexture(slot.logicalIndex + 1, focused, accent), [accent, slot.logicalIndex, focused])
+  const texture = useMemo(() => getCachedBadgeTexture(slot.logicalIndex + 1, accent), [accent, slot.logicalIndex])
   const textureBlend = useRef(1)
   const interaction = useRef(0)
   const materials = useMemo(() => [
@@ -179,16 +202,15 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
   }, [accent, outerTrace, tracks, nodes, armor])
   useLayoutEffect(() => {
     // Replace only the recycled rear badge, crossfading its labels as it revolves.
-    // This temporary second texture never creates another card or dataset-wide mesh.
+    // Textures are owned by BADGE_TEXTURE_CACHE (bounded LRU) to prevent mid-scroll re-renders.
     if (face.map === texture) return
-    outgoingFace.map?.dispose()
     outgoingFace.map = face.map
     textureBlend.current = face.map && !scene.reducedMotion ? 0 : 1
     face.map = texture
     face.needsUpdate = true
     outgoingFace.needsUpdate = true
   }, [texture, face, outgoingFace])
-  useEffect(() => () => { face.map?.dispose(); outgoingFace.map?.dispose(); face.dispose(); outgoingFace.dispose() }, [face, outgoingFace])
+  useEffect(() => () => { face.map = null; outgoingFace.map = null; face.dispose(); outgoingFace.dispose() }, [face, outgoingFace])
   useEffect(() => () => { materials.forEach(material => material.dispose()) }, [materials])
   useEffect(() => () => { [backing, armor, outerTrace, innerTrace, tracks, nodes].forEach(material => material.dispose()) }, [backing, armor, outerTrace, innerTrace, tracks, nodes])
   useEffect(() => () => { shadow.dispose() }, [shadow])
@@ -217,7 +239,7 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
     face.opacity = opacity * textureBlend.current
     outgoingFace.opacity = opacity * (1 - textureBlend.current)
     if (outgoingFace.map && textureBlend.current > .999) {
-      outgoingFace.map.dispose(); outgoingFace.map = null; outgoingFace.needsUpdate = true
+      outgoingFace.map = null; outgoingFace.needsUpdate = true
     }
   }, -1)
   const front = MEMBER_BADGE_DEPTH / 2
@@ -301,8 +323,8 @@ export default function MemberOrbitScene(scene: MemberOrbitSceneProps) {
     <Canvas
       frameloop={scene.paused ? 'never' : 'always'}
       camera={{ position: [0, 0, MEMBER_CAMERA_Z], fov: 31, near: .1, far: 80 }}
-      dpr={scene.compact ? [1, 1.35] : [1, 1.6]}
-      gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
+      dpr={scene.compact ? 1 : [1, 1.25]}
+      gl={{ alpha: true, antialias: !scene.compact, powerPreference: 'high-performance' }}
     >
       <ambientLight intensity={.38} />
       <hemisphereLight args={['#FFFFFF', '#8FA3B8', .55]} />

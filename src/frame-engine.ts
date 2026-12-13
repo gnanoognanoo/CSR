@@ -38,7 +38,7 @@ export class FrameEngine {
     this.width = window.innerWidth; this.height = window.innerHeight;
     this.canvas.width = Math.round(this.width * dpr); this.canvas.height = Math.round(this.height * dpr);
     this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.context.imageSmoothingQuality = 'medium';
+    this.context.imageSmoothingQuality = 'low';
     this.lastDraw = ''; this.drawSoon();
   }
   update(scene: number, progress: number) {
@@ -58,12 +58,12 @@ export class FrameEngine {
     }
     this.request(scene, nextFrame, 100);
     if (!this.reduced) {
-      for (let i = 1; i <= 3; i++) {
-        this.request(scene, Math.min(sequences[scene].count - 1, nextFrame + i * this.step), 55 - i);
+      for (let i = 1; i <= 6; i++) {
+        this.request(scene, Math.min(sequences[scene].count - 1, nextFrame + i * this.step), 58 - i);
       }
       this.request(scene, Math.max(0, nextFrame - this.step), 48);
-      this.scheduleWarm(scene, nextFrame, 28);
-      if (progress > .55 && scene < 4) this.scheduleWarm(scene + 1, 0, 20);
+      this.scheduleWarm(scene, nextFrame, 40);
+      if (progress > .55 && scene < 4) this.scheduleWarm(scene + 1, 0, 24);
     }
     if (this.blend > 0) this.request(scene + 1, 0, 95);
     this.drawSoon();
@@ -103,7 +103,7 @@ export class FrameEngine {
         .then(async blob => {
           if (this.disposed) return;
           this.blobs.set(job.key, blob); this.trim();
-          if (job.priority >= 60 || (job.scene === this.scene && Math.abs(job.frame - this.frame) <= 2 * this.step)) await this.decode(job.key);
+          if (job.priority >= 60 || (job.scene === this.scene && Math.abs(job.frame - this.frame) <= 4 * this.step)) await this.decode(job.key);
         })
         .catch(() => {
           if (!this.disposed) {

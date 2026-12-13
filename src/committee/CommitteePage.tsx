@@ -27,6 +27,7 @@ import type { MemberHoverState, MemberScreenPosition } from '../members/MemberOr
 import { useMedia } from '../hooks/useMedia';
 import { ClientOnly } from '../components/ClientOnly';
 import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
+import { round3, roundHalf, setCssVarIfChanged, setDataIfChanged, setStyleIfChanged } from '../lib/dom-style-cache';
 import '../members/members.css';
 import './committee.css';
 
@@ -445,20 +446,20 @@ export default function CommitteePage() {
       interaction.time = now;
       if (hub.current) {
         const pulse = getHubScreenPulse(hubMotion.pose, height);
-        hub.current.style.setProperty('--member-hub-diameter', `${getMemberHubLayout(width, height, compact).diameterPx}px`);
-        hub.current.style.setProperty('--member-hub-lift', `${pulse.liftPx + interaction.liftPx}px`);
-        hub.current.style.setProperty('--member-hub-spin-y', `${pulse.rotationY}rad`);
+        setCssVarIfChanged(hub.current, '--member-hub-diameter', `${Math.round(getMemberHubLayout(width, height, compact).diameterPx)}px`);
+        setCssVarIfChanged(hub.current, '--member-hub-lift', `${roundHalf(pulse.liftPx + interaction.liftPx)}px`);
+        setCssVarIfChanged(hub.current, '--member-hub-spin-y', `${round3(pulse.rotationY)}rad`);
       }
       positions.forEach(position => {
         const button = buttons.current[position.position];
         if (!button) return;
-        button.style.transform = `translate(-50%, -50%) translate(${position.x}px, ${position.y}px)`;
-        button.style.width = `${position.width}px`;
-        button.style.height = `${position.height}px`;
-        button.style.zIndex = String(Math.round(position.depth * 10) + 30);
-        button.dataset.depth = position.depth > 0 ? 'front' : 'back';
-        button.style.setProperty('--member-label-roll', `${-position.roll}rad`);
-        button.style.setProperty('--member-label-yaw', `${position.yaw}rad`);
+        setStyleIfChanged(button, 'transform', `translate3d(${roundHalf(position.x)}px, ${roundHalf(position.y)}px, 0) translate(-50%, -50%)`);
+        setStyleIfChanged(button, 'width', `${Math.round(position.width)}px`);
+        setStyleIfChanged(button, 'height', `${Math.round(position.height)}px`);
+        setStyleIfChanged(button, 'zIndex', String(Math.round(position.depth * 10) + 30));
+        setDataIfChanged(button, 'depth', position.depth > 0 ? 'front' : 'back');
+        setCssVarIfChanged(button, '--member-label-roll', `${round3(-position.roll)}rad`);
+        setCssVarIfChanged(button, '--member-label-yaw', `${round3(position.yaw)}rad`);
       });
     },
     [compact, hubMotion, reducedMotion]
@@ -572,7 +573,7 @@ export default function CommitteePage() {
           motion={physics}
           compact={compact}
           reducedMotion={reducedMotion}
-          paused={Boolean(profile) || transition === 0}
+          paused={Boolean(profile) || dragging || transition === 0}
         />
       </ClientOnly>
 

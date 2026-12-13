@@ -14,6 +14,7 @@ import { createHubMotionController } from './hub-motion';
 import { useMedia } from '../hooks/useMedia';
 import { ClientOnly } from '../components/ClientOnly';
 import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
+import { round3, roundHalf, setCssVarIfChanged, setDataIfChanged, setStyleIfChanged } from '../lib/dom-style-cache';
 import './projects.css';
 
 const OrbitScene = lazy(() => import('./OrbitScene'));
@@ -142,12 +143,12 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
 
   const positionControls = useCallback((rotation: number, width: number, height: number, models: ModelScreenPosition[], slots?: ProjectScreenPosition[]) => {
     const core = hub.current;
-    const diameter = `${getHubLayout(width, height).diameterPx}px`;
+    const diameter = `${Math.round(getHubLayout(width, height).diameterPx)}px`;
     if (core) {
-      if (core.style.getPropertyValue('--hub-diameter') !== diameter) core.style.setProperty('--hub-diameter', diameter);
       const pulse = getHubScreenPulse(hubMotion.pose, height);
-      core.style.setProperty('--hub-lift', `${pulse.liftPx}px`);
-      core.style.setProperty('--hub-spin-y', `${pulse.rotationY}rad`);
+      setCssVarIfChanged(core, '--hub-diameter', diameter);
+      setCssVarIfChanged(core, '--hub-lift', `${roundHalf(pulse.liftPx)}px`);
+      setCssVarIfChanged(core, '--hub-spin-y', `${round3(pulse.rotationY)}rad`);
     }
     const scale = Math.min(width, height) / getOrbitViewSize(width, height);
     const previewHeight = getOrbitPreviewHeight(width, height);
@@ -157,23 +158,24 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
       const button = projectButtons.current[index];
       if (button && position) {
         const moduleScale = button.classList.contains('is-active') ? PROJECT_PREVIEW_ACTIVE_SCALE : 1;
-        button.style.transform = `translate(-50%, -50%) translate(${position.x}px, ${position.y}px) scale(${position.scale})`;
-        button.style.setProperty('--preview-width', `${ORBIT_PREVIEW_WIDTH * scale * moduleScale}px`);
-        button.style.setProperty('--preview-height', `${previewHeight * scale * moduleScale}px`);
-        button.dataset.hemisphere = position.y >= 0 ? 'lower' : 'upper';
+        setStyleIfChanged(button, 'transform', `translate3d(${roundHalf(position.x)}px, ${roundHalf(position.y)}px, 0) translate(-50%, -50%) scale(${round3(position.scale)})`);
+        setCssVarIfChanged(button, '--preview-width', `${Math.round(ORBIT_PREVIEW_WIDTH * scale * moduleScale)}px`);
+        setCssVarIfChanged(button, '--preview-height', `${Math.round(previewHeight * scale * moduleScale)}px`);
+        setDataIfChanged(button, 'hemisphere', position.y >= 0 ? 'lower' : 'upper');
         const slotDelta = ((rotation - index * 360 / PROJECT_SLOT_COUNT + 180) % 360 + 360) % 360 - 180;
-        button.dataset.resting = Math.abs(slotDelta) < 3 ? 'true' : 'false';
+        setDataIfChanged(button, 'resting', Math.abs(slotDelta) < 3 ? 'true' : 'false');
       }
     }
     modelProjection.current = models;
     models.forEach((position, index) => {
       const button = modelButtons.current[index];
       if (button) {
-        button.style.transform = `translate(-50%, -50%) translate(${position.x}px, ${position.y}px)`;
-        button.style.width = `${Math.max(34, position.size ?? ORBIT_MODEL_SIZE * scale * position.scale)}px`;
-        button.style.height = `${Math.max(34, position.size ?? ORBIT_MODEL_SIZE * scale * position.scale)}px`;
-        button.style.zIndex = modelGesture.current?.index === index ? '8' : position.scale >= 1 ? '6' : '3';
-        button.dataset.hemisphere = position.y >= 0 ? 'lower' : 'upper';
+        const sizePx = `${Math.round(Math.max(34, position.size ?? ORBIT_MODEL_SIZE * scale * position.scale))}px`;
+        setStyleIfChanged(button, 'transform', `translate3d(${roundHalf(position.x)}px, ${roundHalf(position.y)}px, 0) translate(-50%, -50%)`);
+        setStyleIfChanged(button, 'width', sizePx);
+        setStyleIfChanged(button, 'height', sizePx);
+        setStyleIfChanged(button, 'zIndex', modelGesture.current?.index === index ? '8' : position.scale >= 1 ? '6' : '3');
+        setDataIfChanged(button, 'hemisphere', position.y >= 0 ? 'lower' : 'upper');
       }
     });
   }, [hubMotion]);
@@ -265,7 +267,7 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
   };
 
   return <main id="main-content" ref={main} className={`projects-page orbital-experience independent-layers ${sceneReady && !sceneFailed ? 'has-webgl' : ''} ${overlayOpen ? 'has-overlay' : ''} ${isDraggingRing ? 'is-dragging' : ''} ${draggedModel !== null ? 'is-model-dragging' : ''} ${sceneFailed ? 'is-scene-fallback' : ''}`} aria-label="CSR-RIT project archive">
-    <ClientOnly><EngineeringEnvironment variant="projects" motion={projectPhysics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen} /></ClientOnly>
+    <ClientOnly><EngineeringEnvironment variant="projects" motion={projectPhysics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen || isDraggingRing || draggedModel !== null} /></ClientOnly>
     <header className="orbital-topline"><p><span/>CSR-RIT / PROJECT ARCHIVE{archive.some(project => project.isDemo) && <small className="orbit-demo-badge">DEMO</small>}</p><label className="orbit-division-picker"><span>DIVISION</span><select aria-label="Choose division" value={selectedDivision.id} onChange={event => selectDivision(projectDivisions.findIndex(division => division.id === event.target.value))}>{projectDivisions.map(division => <option key={division.id} value={division.id}>{division.name}</option>)}</select></label><button onClick={openArchive}>All projects <span aria-hidden="true">↗</span></button></header>
     <div className="orbital-stage-wrap">
       <div ref={stage} className="orbital-stage" role="group" aria-label="Project selector ring. Scroll or drag the ring to browse projects. Drag and throw a floating division model, or click to open its division projects." tabIndex={0}

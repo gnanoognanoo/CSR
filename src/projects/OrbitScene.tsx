@@ -1,7 +1,7 @@
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { Billboard, Environment, Lightformer, useTexture } from '@react-three/drei'
-import { BufferGeometry, CanvasTexture, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, SRGBColorSpace, PCFSoftShadowMap, type PerspectiveCamera } from 'three'
+import { BufferGeometry, CanvasTexture, ExtrudeGeometry, Float32BufferAttribute, Group, Mesh, MeshBasicMaterial, Path, Shape, ShapeGeometry, SRGBColorSpace, type PerspectiveCamera } from 'three'
 import DivisionModels, { type DivisionModelsProps } from './DivisionModels'
 import ProjectHub from './ProjectHub'
 import { getModelPositions, getProjectPositions, getOrbitCameraFov, getOrbitTilt, getOrbitPreviewHeight, ORBIT_CAMERA_FOV, ORBIT_CAMERA_Z, ORBIT_DEPTH, ORBIT_INNER_RADIUS, ORBIT_OUTER_RADIUS, ORBIT_PREVIEW_WIDTH, ORBIT_RING_RADIUS, type ModelEmphasis } from './orbit-geometry'
@@ -64,13 +64,13 @@ function createSector(count: number) {
   shape.absarc(0, 0, ORBIT_INNER_RADIUS, to, from, true)
   shape.closePath()
   const geometry = new ExtrudeGeometry(shape, {
-    depth: ORBIT_DEPTH, steps: 1, curveSegments: 80,
-    bevelEnabled: true, bevelSize: .019, bevelThickness: .02, bevelSegments: 3,
+    depth: ORBIT_DEPTH, steps: 1, curveSegments: 48,
+    bevelEnabled: true, bevelSize: .019, bevelThickness: .02, bevelSegments: 2,
   })
   geometry.translate(0, 0, -ORBIT_DEPTH / 2)
   const points: number[] = []
   const add = (a: number, b: number, radius: number) => points.push(Math.cos(a) * radius, Math.sin(a) * radius, ORBIT_DEPTH / 2 + .022, Math.cos(b) * radius, Math.sin(b) * radius, ORBIT_DEPTH / 2 + .022)
-  const divisions = 96
+  const divisions = 48
   for (let index = 0; index < divisions; index++) {
     const start = from + (to - from) * index / divisions
     const end = from + (to - from) * (index + 1) / divisions
@@ -423,7 +423,7 @@ function ProjectRing({ projectPhysics, projects = [], projectSlots, selectedDivi
     const aperture = new Path()
     aperture.absarc(0, 0, ORBIT_INNER_RADIUS + .02, 0, Math.PI * 2, true)
     shape.holes.push(aperture)
-    const result = new ExtrudeGeometry(shape, { depth: .05, bevelEnabled: false, curveSegments: 96 })
+    const result = new ExtrudeGeometry(shape, { depth: .05, bevelEnabled: false, curveSegments: 64 })
     result.translate(0, 0, -ORBIT_DEPTH / 2 - .055)
     return result
   }, [])
@@ -452,14 +452,14 @@ export default function OrbitScene(props: OrbitSceneProps) {
     <SceneBoundary onFailure={props.onFailure}>
       <Canvas camera={{ position: [0, 0, ORBIT_CAMERA_Z], fov: ORBIT_CAMERA_FOV, near: .1, far: 50 }}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'auto' }}
-        resize={{ scroll: false, debounce: 0 }} shadows={props.compact ? false : { type: PCFSoftShadowMap }}
-        dpr={props.compact ? 1 : [1, 1.5]} frameloop={props.paused ? 'never' : 'always'}
-        gl={{ alpha: true, antialias: !props.compact, powerPreference: 'low-power' }} fallback={null}>
+        resize={{ scroll: false, debounce: 0 }} shadows={false}
+        dpr={props.compact ? 1 : [1, 1.25]} frameloop={props.paused ? 'never' : 'always'}
+        gl={{ alpha: true, antialias: !props.compact, powerPreference: 'high-performance' }} fallback={null}>
         <CameraPerspective />
         <MotionFrame {...sceneProps} />
         <ambientLight intensity={.42} />
         <hemisphereLight args={['#F4F9FF', '#315C7C', .6]} />
-        <directionalLight position={[-5, 7, 9]} intensity={2.5} color="#F5FAFF" castShadow={!props.compact} shadow-mapSize={[1024, 1024]} shadow-camera-left={-9} shadow-camera-right={9} shadow-camera-top={9} shadow-camera-bottom={-9} shadow-bias={-.0004} shadow-radius={3} />
+        <directionalLight position={[-5, 7, 9]} intensity={2.5} color="#F5FAFF" />
         <directionalLight position={[5, -3, 3]} intensity={.95} color="#D7E8F3" />
         <directionalLight position={[3, 5, -3]} intensity={1.85} color="#8AD4F6" />
         <directionalLight position={[-6, -2, -4]} intensity={.9} color="#E3F3FF" />

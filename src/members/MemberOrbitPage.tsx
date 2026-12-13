@@ -4,6 +4,7 @@ import { getMembers } from '../services/members';
 import { useMedia } from '../hooks/useMedia';
 import { ClientOnly } from '../components/ClientOnly';
 import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
+import { round3, roundHalf, setCssVarIfChanged, setDataIfChanged, setStyleIfChanged } from '../lib/dom-style-cache';
 import { useOrbitPhysics } from '../projects/useOrbitPhysics';
 import { createHubMotionController } from '../projects/hub-motion';
 import { getHubScreenPulse } from '../projects/hub-geometry';
@@ -194,20 +195,20 @@ export default function MemberOrbitPage() {
     interaction.time = now;
     if (hub.current) {
       const pulse = getHubScreenPulse(hubMotion.pose, height);
-      hub.current.style.setProperty('--member-hub-diameter', `${getMemberHubLayout(width, height, compact).diameterPx}px`);
-      hub.current.style.setProperty('--member-hub-lift', `${pulse.liftPx + interaction.liftPx}px`);
-      hub.current.style.setProperty('--member-hub-spin-y', `${pulse.rotationY}rad`);
+      setCssVarIfChanged(hub.current, '--member-hub-diameter', `${Math.round(getMemberHubLayout(width, height, compact).diameterPx)}px`);
+      setCssVarIfChanged(hub.current, '--member-hub-lift', `${roundHalf(pulse.liftPx + interaction.liftPx)}px`);
+      setCssVarIfChanged(hub.current, '--member-hub-spin-y', `${round3(pulse.rotationY)}rad`);
     }
     positions.forEach(position => {
       const button = buttons.current[position.position];
       if (!button) return;
-      button.style.transform = `translate(-50%, -50%) translate(${position.x}px, ${position.y}px)`;
-      button.style.width = `${position.width}px`;
-      button.style.height = `${position.height}px`;
-      button.style.zIndex = String(Math.round(position.depth * 10) + 30);
-      button.dataset.depth = position.depth > 0 ? 'front' : 'back';
-      button.style.setProperty('--member-label-roll', `${-position.roll}rad`);
-      button.style.setProperty('--member-label-yaw', `${position.yaw}rad`);
+      setStyleIfChanged(button, 'transform', `translate3d(${roundHalf(position.x)}px, ${roundHalf(position.y)}px, 0) translate(-50%, -50%)`);
+      setStyleIfChanged(button, 'width', `${Math.round(position.width)}px`);
+      setStyleIfChanged(button, 'height', `${Math.round(position.height)}px`);
+      setStyleIfChanged(button, 'zIndex', String(Math.round(position.depth * 10) + 30));
+      setDataIfChanged(button, 'depth', position.depth > 0 ? 'front' : 'back');
+      setCssVarIfChanged(button, '--member-label-roll', `${round3(-position.roll)}rad`);
+      setCssVarIfChanged(button, '--member-label-yaw', `${round3(position.yaw)}rad`);
     });
   }, [hubMotion, compact, reducedMotion]);
 
@@ -271,7 +272,7 @@ export default function MemberOrbitPage() {
   };
 
   return <main id="main-content" className={`members-page ${sceneReady && !sceneFailed ? 'has-member-scene' : 'member-fallback'} ${dragging ? 'member-dragging' : ''} ${profile || directoryOpen ? 'member-overlay-open' : ''} ${launch ? 'member-profile-opening' : ''}`} aria-label="CSR Member Orbit">
-    <ClientOnly><EngineeringEnvironment variant="members" motion={physics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen || transition === 0} /></ClientOnly>
+    <ClientOnly><EngineeringEnvironment variant="members" motion={physics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen || dragging || transition === 0} /></ClientOnly>
     <header className="member-topline">
       <div><p className="member-eyebrow"><span />CSR-RIT / MEMBER PORTFOLIO</p><h1>{memberDataLoading ? 'Loading' : memberDataError ? '—' : memberStats.total} {memberDataLoading ? 'members' : 'minds'}<span>.</span> <small>{memberDataLoading ? 'Loading roster statistics' : memberDataError ? 'Roster statistics unavailable' : `${memberStats.divisions} divisions · ${Object.entries(memberStats.byYear).map(([year, total]) => `${year.toUpperCase()} ${total}`).join(' · ') || 'No academic year records'}`}</small></h1>{memberDataError && <p role="status" className="member-data-status">Live member totals unavailable: {memberDataError}</p>}{!memberDataLoading && !memberDataError && !allMembers.length && <p role="status" className="member-data-status">No member records are currently available.</p>}</div>
       <div className="member-topline-actions"><span>{memberDataLoading ? 'LOADING PROFILES' : memberDataError ? 'PROFILES UNAVAILABLE' : memberStats.listed + ' LISTED PROFILES'}</span><button onClick={openMemberDirectory}>Directory <span aria-hidden="true">↗</span></button></div>
