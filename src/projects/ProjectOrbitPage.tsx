@@ -11,16 +11,13 @@ import EngineeringEnvironment from '../background/EngineeringEnvironment';
 import { getHubLayout, getHubScreenPulse } from './hub-geometry';
 import { PROJECT_PREVIEW_ACTIVE_SCALE } from './project-preview';
 import { createHubMotionController } from './hub-motion';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
+import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
 import './projects.css';
 
 const OrbitScene = lazy(() => import('./OrbitScene'));
 const wrap = (index: number, count: number) => count ? ((index % count) + count) % count : 0;
-
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => { const media = window.matchMedia(query); const update = () => setMatches(media.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, [query]);
-  return matches;
-}
 
 class SceneBoundary extends Component<{children: ReactNode; onFailure: () => void}, {failed: boolean}> {
   state = { failed: false };
@@ -55,8 +52,9 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
   const selectedProject = selectedSlot.project;
   const currentDivision = projectDivisions.find(division => division.id === selectedProject?.division);
   const overlayOpen = allProjectsOpen || !!detailProject;
-  const sceneLoaded = useCallback(() => { setSceneReady(true); setSceneFailed(false); }, []);
+  const sceneLoaded = useCallback(() => { mark3DInitReady('/projects'); setSceneReady(true); setSceneFailed(false); }, []);
   const sceneUnavailable = useCallback(() => setSceneFailed(true), []);
+  useEffect(() => { mark3DInitStart('/projects'); }, []);
   const projectPhysics = useOrbitPhysics({ count: PROJECT_SLOT_COUNT, reducedMotion, onFocusStep: step => {
     setProjectStep(step);
     setProjectWindow(previous => updateProjectWindow(previous, step, archive.length));
@@ -267,7 +265,7 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
   };
 
   return <main id="main-content" ref={main} className={`projects-page orbital-experience independent-layers ${sceneReady && !sceneFailed ? 'has-webgl' : ''} ${overlayOpen ? 'has-overlay' : ''} ${isDraggingRing ? 'is-dragging' : ''} ${draggedModel !== null ? 'is-model-dragging' : ''} ${sceneFailed ? 'is-scene-fallback' : ''}`} aria-label="CSR-RIT project archive">
-    <EngineeringEnvironment variant="projects" motion={projectPhysics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen} />
+    <ClientOnly><EngineeringEnvironment variant="projects" motion={projectPhysics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen} /></ClientOnly>
     <header className="orbital-topline"><p><span/>CSR-RIT / PROJECT ARCHIVE{archive.some(project => project.isDemo) && <small className="orbit-demo-badge">DEMO</small>}</p><label className="orbit-division-picker"><span>DIVISION</span><select aria-label="Choose division" value={selectedDivision.id} onChange={event => selectDivision(projectDivisions.findIndex(division => division.id === event.target.value))}>{projectDivisions.map(division => <option key={division.id} value={division.id}>{division.name}</option>)}</select></label><button onClick={openArchive}>All projects <span aria-hidden="true">↗</span></button></header>
     <div className="orbital-stage-wrap">
       <div ref={stage} className="orbital-stage" role="group" aria-label="Project selector ring. Scroll or drag the ring to browse projects. Drag and throw a floating division model, or click to open its division projects." tabIndex={0}
@@ -275,7 +273,7 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
         onPointerLeave={() => { if (ringGesture.current && !ringGesture.current.moved) { projectPhysics.cancelDrag(); ringGesture.current = null; setIsDraggingRing(false); } if (!ringGesture.current) setPointer({ x: 0, y: 0 }); }}
         onClickCapture={event => { if (event.detail === 0) return; const blocked = suppressClick.current; if (!blocked) return; if (performance.now() >= blocked.until) { suppressClick.current = null; return; } if (blocked.target && !blocked.target.contains(event.target as Node)) return; suppressClick.current = null; event.preventDefault(); event.stopPropagation(); }}
         onKeyDown={event => { if (overlayOpen || modelGesture.current || (event.target as HTMLElement).closest('.orbit-model-target')) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); advance(event.key === 'ArrowRight' ? 1 : -1); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); focusProject(event.key === 'Home' ? 0 : archive.length - 1); } }}>
-        <div className="orbital-canvas"><SceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><OrbitScene projectPhysics={projectPhysics} modelMotion={modelMotion} hubMotion={hubMotion} selectedDivision={divisionIndex} projectCount={PROJECT_SLOT_COUNT} projects={archive} projectSlots={projectSlots} selectedProject={projectIndex} reducedMotion={reducedMotion} compact={compact} pointer={pointer} modelHoverIndex={hoveredModel} onSelect={selectDivision} onProjectClick={openProject} onPlaceholderClick={selectPlaceholder} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen}/></Suspense></SceneBoundary></div>
+        <div className="orbital-canvas"><ClientOnly defer><SceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><OrbitScene projectPhysics={projectPhysics} modelMotion={modelMotion} hubMotion={hubMotion} selectedDivision={divisionIndex} projectCount={PROJECT_SLOT_COUNT} projects={archive} projectSlots={projectSlots} selectedProject={projectIndex} reducedMotion={reducedMotion} compact={compact} pointer={pointer} modelHoverIndex={hoveredModel} onSelect={selectDivision} onProjectClick={openProject} onPlaceholderClick={selectPlaceholder} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen}/></Suspense></SceneBoundary></ClientOnly></div>
         <button ref={hub} className="orbit-sun" onClick={openArchive} aria-label="RIT — show all CSR projects">
           <span className="orbit-disc-fallback">
             <span className="orbit-hub-face"><img src="/brand/rit-emblem.png" alt="Rajalakshmi Institute of Technology emblem"/><strong>CSR-RIT</strong><span>PROJECT ARCHIVE</span></span>

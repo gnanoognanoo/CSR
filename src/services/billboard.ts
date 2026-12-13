@@ -1,5 +1,11 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabase-config';
 import type { CsrBillboardMember } from '../types/database.types';
+
+let supabaseModulePromise: Promise<typeof import('../lib/supabase')> | null = null;
+async function getSupabase() {
+  if (!supabaseModulePromise) supabaseModulePromise = import('../lib/supabase');
+  return (await supabaseModulePromise).supabase;
+}
 
 export const DEFAULT_BILLBOARD: CsrBillboardMember[] = [
   {
@@ -77,6 +83,7 @@ export async function getBillboardMembers(): Promise<{ items: CsrBillboardMember
   }
 
   try {
+    const supabase = await getSupabase();
     const { data, error } = await supabase
       .from('csr_billboard')
       .select('*')
@@ -115,6 +122,7 @@ export async function saveBillboardMembers(items: CsrBillboardMember[]): Promise
   }
 
   try {
+    const supabase = await getSupabase();
     // Upsert into csr_billboard
     const upserts = items.map(item => ({
       position: item.position,

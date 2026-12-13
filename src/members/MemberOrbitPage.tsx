@@ -1,6 +1,9 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { memberDivisions, getMemberStats, searchMembers, getMemberInitials, type Member } from './data';
+import { memberDivisions, members as staticMembers, getMemberStats, searchMembers, getMemberInitials, type Member } from './data';
 import { getMembers } from '../services/members';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
+import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
 import { useOrbitPhysics } from '../projects/useOrbitPhysics';
 import { createHubMotionController } from '../projects/hub-motion';
 import { getHubScreenPulse } from '../projects/hub-geometry';
@@ -15,11 +18,6 @@ import EngineeringEnvironment from '../background/EngineeringEnvironment';
 import './members.css';
 
 const MemberOrbitScene = lazy(() => import('./MemberOrbitScene'));
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => { const media = window.matchMedia(query); const update = () => setMatches(media.matches); media.addEventListener('change', update); return () => media.removeEventListener('change', update); }, [query]);
-  return matches;
-}
 class MemberSceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
@@ -31,24 +29,24 @@ type Gesture = { id: number; x: number; y: number; time: number; moved: boolean 
 export default function MemberOrbitPage() {
   const compact = useMedia('(max-width: 760px)');
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
-  const [capacity, setCapacity] = useState(compact ? 6 : 12);
+  const [capacity, setCapacity] = useState(12);
   const [scope, setScope] = useState('all');
-  const [allMembers, setAllMembers] = useState<readonly Member[]>([]);
-  const [orbitMembers, setOrbitMembers] = useState<readonly Member[]>([]);
-  const [memberDataLoading, setMemberDataLoading] = useState(true);
+  const [allMembers, setAllMembers] = useState<readonly Member[]>(() => staticMembers);
+  const [orbitMembers, setOrbitMembers] = useState<readonly Member[]>(() => staticMembers);
+  const [memberDataLoading, setMemberDataLoading] = useState(false);
   const [memberDataError, setMemberDataError] = useState('');
 
   useEffect(() => {
+    mark3DInitStart('/members');
     let active = true;
     getMembers().then(res => {
       if (!active) return;
       setMemberDataError(res.fromSupabase || res.members.length > 0 ? '' : (res.error ?? ''));
-      setAllMembers(res.members.length > 0 ? res.members : []);
+      if (res.members.length > 0) setAllMembers(res.members);
       setMemberDataLoading(false);
     }).catch(error => {
       if (!active) return;
       setMemberDataError(error instanceof Error ? error.message : 'Member records could not be loaded.');
-      setAllMembers([]);
       setMemberDataLoading(false);
     });
 
@@ -91,7 +89,7 @@ export default function MemberOrbitPage() {
   const transitionPending = useRef(false);
   const current = useRef({ orbitMembers, focusStep, capacity, overlayOpen });
   current.current = { orbitMembers, focusStep, capacity, overlayOpen };
-  const sceneLoaded = useCallback(() => setSceneReady(true), []);
+  const sceneLoaded = useCallback(() => { mark3DInitReady('/members'); setSceneReady(true); }, []);
   const sceneUnavailable = useCallback(() => setSceneFailed(true), []);
   const openMemberDirectory = useCallback(() => {
     physics.cancelDrag(); gesture.current = null; suppressClick.current = false;
@@ -273,7 +271,7 @@ export default function MemberOrbitPage() {
   };
 
   return <main id="main-content" className={`members-page ${sceneReady && !sceneFailed ? 'has-member-scene' : 'member-fallback'} ${dragging ? 'member-dragging' : ''} ${profile || directoryOpen ? 'member-overlay-open' : ''} ${launch ? 'member-profile-opening' : ''}`} aria-label="CSR Member Orbit">
-    <EngineeringEnvironment variant="members" motion={physics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen || transition === 0} />
+    <ClientOnly><EngineeringEnvironment variant="members" motion={physics} compact={compact} reducedMotion={reducedMotion} paused={overlayOpen || transition === 0} /></ClientOnly>
     <header className="member-topline">
       <div><p className="member-eyebrow"><span />CSR-RIT / MEMBER PORTFOLIO</p><h1>{memberDataLoading ? 'Loading' : memberDataError ? '—' : memberStats.total} {memberDataLoading ? 'members' : 'minds'}<span>.</span> <small>{memberDataLoading ? 'Loading roster statistics' : memberDataError ? 'Roster statistics unavailable' : `${memberStats.divisions} divisions · ${Object.entries(memberStats.byYear).map(([year, total]) => `${year.toUpperCase()} ${total}`).join(' · ') || 'No academic year records'}`}</small></h1>{memberDataError && <p role="status" className="member-data-status">Live member totals unavailable: {memberDataError}</p>}{!memberDataLoading && !memberDataError && !allMembers.length && <p role="status" className="member-data-status">No member records are currently available.</p>}</div>
       <div className="member-topline-actions"><span>{memberDataLoading ? 'LOADING PROFILES' : memberDataError ? 'PROFILES UNAVAILABLE' : memberStats.listed + ' LISTED PROFILES'}</span><button onClick={openMemberDirectory}>Directory <span aria-hidden="true">↗</span></button></div>
@@ -287,7 +285,7 @@ export default function MemberOrbitPage() {
     <div className="member-orbit-region">
       <div className="member-scope-label" aria-live="polite"><p>{division?.name ?? 'CSR MEMBER ORBIT'} <span>{orbitMembers.length} MEMBERS</span></p>{division?.lead ? <small>DIVISION LEAD <strong>{division.lead}</strong></small> : <small>Explore the people behind CSR.</small>}</div>
       <div ref={stage} className="member-orbit-stage" role="group" aria-label="Member orbit. Scroll or drag to browse. Arrow keys select the next or previous member." tabIndex={0} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)} onLostPointerCapture={event => pointerEnd(event, true)} onPointerLeave={() => { if (gesture.current && !gesture.current.moved) { physics.cancelDrag(); gesture.current = null; } if (!gesture.current) setPointer({ x: 0, y: 0 }); setHover(null); }} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }} onKeyDown={event => { if (overlayOpen) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); physics.step(event.key === 'ArrowRight' ? 1 : -1); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); focusMember(event.key === 'Home' ? orbitMembers[0] : orbitMembers[orbitMembers.length - 1]); } }}>
-        <div className="member-canvas"><MemberSceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><MemberOrbitScene slots={slots} physics={physics} hubMotion={hubMotion} hubHover={hubHover} focusedPosition={focusedPosition} compact={compact} reducedMotion={reducedMotion} pointer={pointer} hover={hover} transition={transition} onMemberClick={openProfile} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen || transition === 0} /></Suspense></MemberSceneBoundary></div>
+        <div className="member-canvas"><ClientOnly defer><MemberSceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><MemberOrbitScene slots={slots} physics={physics} hubMotion={hubMotion} hubHover={hubHover} focusedPosition={focusedPosition} compact={compact} reducedMotion={reducedMotion} pointer={pointer} hover={hover} transition={transition} onMemberClick={openProfile} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen || transition === 0} /></Suspense></MemberSceneBoundary></ClientOnly></div>
         <button ref={hub} className="member-hub" onClick={openMemberDirectory} aria-label="CSR-RIT — open Member Directory" aria-haspopup="dialog" aria-expanded={directoryOpen} title="Open Member Directory" onPointerDown={event => { event.stopPropagation(); suppressClick.current = false; }} onKeyDown={event => event.stopPropagation()} onPointerEnter={event => { hubHover.current.pointer = event.pointerType !== 'touch'; setHover(null); }} onPointerLeave={() => { hubHover.current.pointer = false; }} onFocus={event => { hubHover.current.focused = event.currentTarget.matches(':focus-visible'); }} onBlur={() => { hubHover.current.focused = false; }}><span className="member-hub-disc" aria-hidden="true">{[false, true].map(back => <span key={String(back)} className={`member-hub-face ${back ? 'member-hub-face-back' : ''}`}><img src="/brand/rit-emblem.png" alt=""/><strong>CSR-RIT</strong><small>MEMBER PORTFOLIO</small></span>)}</span></button>
         <div className="member-hit-targets" style={{ opacity: transition }}>{slots.map(slot => <button key={slot.position} ref={element => { buttons.current[slot.position] = element; }} className={`member-node ${slot.position === focusedPosition ? 'is-focused' : ''} ${hover?.position === slot.position ? 'is-hovered' : ''}`} data-member-id={slot.member.id} style={{ '--accent': getDivisionAccent(slot.member).accent } as CSSProperties} aria-label={`View member portfolio: ${slot.member.name}`} aria-pressed={slot.position === focusedPosition} onPointerMove={event => { if (compact || reducedMotion || gesture.current || overlayOpen) return; const bounds = event.currentTarget.getBoundingClientRect(); setHover({ position: slot.position, x: Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1)), y: Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1)) }); }} onPointerLeave={() => setHover(null)} onFocus={() => { if (!reducedMotion) setHover({ position: slot.position, x: 0, y: 0 }); }} onBlur={() => setHover(null)} onClick={() => openProfile(slot.member)}><span className={`member-badge-label ${slot.member.name.length > 27 ? 'has-long-name' : ''}`} key={slot.member.id} aria-hidden="true"><b>{getMemberBadgeLabel(slot.member).initials}</b></span><span className="member-node-fallback"><b>{getMemberInitials(slot.member.name)}</b><small>{slot.member.division}</small></span></button>)}</div>
       </div>

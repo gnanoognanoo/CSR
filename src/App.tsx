@@ -1,26 +1,34 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType } from 'react';
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
 import { Header, Label } from './components';
-import { navigation } from './content';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { getRouteMeta } from './routes-meta';
 import Home from './Home';
 import Announcements from './announcements/AnnouncementsPage';
 
-const CommitteePage = lazy(() => import('./committee/CommitteePage'));
-const Projects = lazy(() => import('./projects/ProjectOrbitPage'));
-const Members = lazy(() => import('./members/MemberOrbitPage'));
-const LoginPage = lazy(() => import('./auth/LoginPage'));
-const AdminDashboard = lazy(() => import('./admin/AdminDashboard'));
-const MemberPortalPage = lazy(() => import('./portal/MemberPortalPage'));
-const JoinCommunityPage = lazy(() => import('./join/JoinCommunityPage'));
+const LazyCommitteePage = lazy(() => import('./committee/CommitteePage'));
+const LazyProjects = lazy(() => import('./projects/ProjectOrbitPage'));
+const LazyMembers = lazy(() => import('./members/MemberOrbitPage'));
+const LazyLoginPage = lazy(() => import('./auth/LoginPage'));
+const LazyAdminDashboard = lazy(() => import('./admin/AdminDashboard'));
+const LazyMemberPortalPage = lazy(() => import('./portal/MemberPortalPage'));
+const LazyJoinCommunityPage = lazy(() => import('./join/JoinCommunityPage'));
+
+export interface AppRouteComponents {
+  CommitteePage?: ComponentType;
+  Projects?: ComponentType;
+  Members?: ComponentType;
+  LoginPage?: ComponentType;
+  JoinCommunityPage?: ComponentType;
+}
 
 function NotFound() {
   return (
     <main id="main-content" className="coming-soon">
       <div className="section-wrap">
-        <Label>404 / OFF THE DRAWING BOARD</Label>
-        <h1>Let's get you<br /><span className="accent">back on track.</span></h1>
+        <Label>404 / Off the drawing board</Label>
+        <h1>Let's get you<br /><span className="accent">back on track</span></h1>
         <Link className="outline-link" to="/">Return to CSR-RIT</Link>
       </div>
     </main>
@@ -38,20 +46,18 @@ function PageSuspenseFallback({ label, message }: { label: string; message: stri
   );
 }
 
-export default function App() {
+export default function App({ pages }: { pages?: AppRouteComponents }) {
   const { pathname } = useLocation();
+  const CommitteePage = pages?.CommitteePage ?? LazyCommitteePage;
+  const Projects = pages?.Projects ?? LazyProjects;
+  const Members = pages?.Members ?? LazyMembers;
+  const LoginPage = pages?.LoginPage ?? LazyLoginPage;
+  const JoinCommunityPage = pages?.JoinCommunityPage ?? LazyJoinCommunityPage;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
-    const match = navigation.find(([p]) => p === pathname);
-    let title = 'CSR-RIT — Rajalakshmi Institute of Technology';
-    if (pathname === '/login') title = 'Sign In — CSR-RIT';
-    else if (pathname === '/admin') title = 'Admin Portal — CSR-RIT';
-    else if (pathname === '/portal') title = 'Member Portal — CSR-RIT';
-    else if (pathname === '/members') title = 'Member Portfolio — CSR-RIT';
-    else if (pathname === '/committee') title = 'Core Committee — CSR-RIT';
-    else if (match) title = `${match[1]} — CSR-RIT`;
-    document.title = title;
+    const meta = getRouteMeta(pathname);
+    document.title = meta.title;
   }, [pathname]);
 
   return (
@@ -64,7 +70,7 @@ export default function App() {
         <Route
           path="/committee"
           element={
-            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / LEADERSHIP" message="Loading core committee…" />}>
+            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Leadership" message="Loading core committee…" />}>
               <CommitteePage />
             </Suspense>
           }
@@ -72,7 +78,7 @@ export default function App() {
         <Route
           path="/projects"
           element={
-            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / PROJECTS" message="Preparing the project archive…" />}>
+            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Projects" message="Preparing the project archive…" />}>
               <Projects />
             </Suspense>
           }
@@ -80,7 +86,7 @@ export default function App() {
         <Route
           path="/members"
           element={
-            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / MEMBER PORTFOLIO" message="Preparing the member orbit…" />}>
+            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Member portfolio" message="Preparing the member orbit…" />}>
               <Members />
             </Suspense>
           }
@@ -88,7 +94,7 @@ export default function App() {
         <Route
           path="/join"
           element={
-            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / ADMISSIONS" message="Loading admissions portal…" />}>
+            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Admissions" message="Loading admissions portal…" />}>
               <JoinCommunityPage />
             </Suspense>
           }
@@ -96,7 +102,7 @@ export default function App() {
         <Route
           path="/login"
           element={
-            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / SECURITY" message="Loading authentication portal…" />}>
+            <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Member access" message="Loading authentication portal…" />}>
               <LoginPage />
             </Suspense>
           }
@@ -105,8 +111,8 @@ export default function App() {
           path="/admin"
           element={
             <ProtectedRoute requiredRole="admin">
-              <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / ADMINISTRATION" message="Loading executive console…" />}>
-                <AdminDashboard />
+              <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Administration" message="Loading executive console…" />}>
+                <LazyAdminDashboard />
               </Suspense>
             </ProtectedRoute>
           }
@@ -115,8 +121,8 @@ export default function App() {
           path="/portal"
           element={
             <ProtectedRoute requiredRole="member">
-              <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / PORTFOLIO" message="Loading member workspace…" />}>
-                <MemberPortalPage />
+              <Suspense fallback={<PageSuspenseFallback label="CSR-RIT / Member portal" message="Loading member workspace…" />}>
+                <LazyMemberPortalPage />
               </Suspense>
             </ProtectedRoute>
           }

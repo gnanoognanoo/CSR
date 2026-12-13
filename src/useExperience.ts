@@ -1,5 +1,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { FrameEngine } from './frame-engine';
+import { markCinemaReady } from './lib/perf-marks';
+import { schedulePostHomeOrbitPrefetch } from './lib/orbit-prefetch';
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
@@ -7,11 +9,13 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
   const [chapter] = useState(0);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [reduced, setReduced] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    const media = matchMedia('(prefers-reduced-motion: reduce)');
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
     const change = () => setReduced(media.matches);
+    change();
     media.addEventListener('change', change);
     return () => media.removeEventListener('change', change);
   }, []);
@@ -22,13 +26,22 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     const mobile = matchMedia('(max-width: 760px)').matches;
     let engine: FrameEngine | undefined;
 
+    let cancelOrbitPrefetch: (() => void) | undefined;
+    const triggerPostHomePrefetch = () => {
+      if (!cancelOrbitPrefetch) cancelOrbitPrefetch = schedulePostHomeOrbitPrefetch(mobile);
+    };
+
     if (!reduced) {
       engine = new FrameEngine(canvas.current, mobile, false, ok => {
+        markCinemaReady();
         setReady(true);
         setFailed(!ok);
+        triggerPostHomePrefetch();
       });
     } else {
+      markCinemaReady();
       setReady(true);
+      triggerPostHomePrefetch();
     }
 
     // Never block navigation or content for a stalled connection.
@@ -177,6 +190,7 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       revealObserver?.disconnect();
       layoutObserver.disconnect();
       observer.disconnect();
+      cancelOrbitPrefetch?.();
       engine?.destroy();
     };
   }, [root, canvas, reduced]);

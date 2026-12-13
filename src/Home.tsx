@@ -4,8 +4,10 @@ import { sequences } from './sequences';
 import { useExperience } from './useExperience';
 import { useHomeFonts } from './useHomeFonts';
 import { Label, Divisions, DigitalExplorer, Footer } from './components';
-import { memberDivisions, getMemberStats, type Member } from './members/data';
+import { memberDivisions, members as staticMembers, getMemberStats, type Member } from './members/data';
 import { getMembers } from './services/members';
+import { isSupabaseConfigured } from './lib/supabase-config';
+import { prefetchOrbitRoute } from './lib/orbit-prefetch';
 
 const engineeringDomains = memberDivisions.map(d => d.name);
 const philosophy = [
@@ -17,29 +19,41 @@ const philosophy = [
 const opportunities = ['Learn technologies', 'Build projects', 'Work across divisions', 'Participate in technical workshops', 'Collaborate for hackathons', 'Explore research', 'Develop a technical portfolio', 'Turn ideas into working systems'];
 
 export default function Home() {
-  const [members, setMembers] = useState<readonly Member[]>([]);
-  const [memberStatsAvailable, setMemberStatsAvailable] = useState(false);
+  const [members, setMembers] = useState<readonly Member[]>(() => staticMembers);
+  const [memberStatsAvailable, setMemberStatsAvailable] = useState(true);
+  const [showLoader, setShowLoader] = useState(false);
   useEffect(() => {
+    if (!isSupabaseConfigured) return;
     let active = true;
-    getMembers().then(result => {
-      if (!active) return;
-      if (result.members.length > 0) {
-        setMembers(result.members);
-        setMemberStatsAvailable(true);
-      } else {
-        setMemberStatsAvailable(!result.error);
-      }
-    }).catch(() => { if (active) setMemberStatsAvailable(false); });
-    return () => { active = false; };
+    const loadLiveMembers = () => {
+      getMembers().then(result => {
+        if (!active) return;
+        if (result.members.length > 0) {
+          setMembers(result.members);
+          setMemberStatsAvailable(true);
+        }
+      }).catch(() => {});
+    };
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(loadLiveMembers, { timeout: 1500 });
+      return () => { active = false; window.cancelIdleCallback(id); };
+    }
+    const timer = setTimeout(loadLiveMembers, 250);
+    return () => { active = false; clearTimeout(timer); };
   }, []);
   const memberStats = useMemo(() => getMemberStats(members), [members]);
   const root = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null);
   const { chapter, ready, failed, reduced } = useExperience(root, canvas);
+  useEffect(() => {
+    if (ready) { setShowLoader(false); return; }
+    const timer = setTimeout(() => setShowLoader(true), 300);
+    return () => clearTimeout(timer);
+  }, [ready]);
   const fonts = useHomeFonts();
   return <main id="main-content" className={`home-page ${reduced ? 'reduced-motion' : ''}`} data-home-fonts={fonts}>
     <div ref={root} className="experience">
       <div className="cinema" aria-hidden="true"><canvas ref={canvas}/><div className="cinema-shade"/></div>
-      {!ready && <div className="experience-loader" role="status"><strong>CSR-RIT</strong><span className="mono">Preparing the engineering experience</span><span className="loading-line"/></div>}
+      {showLoader && !ready && <div className="experience-loader" role="status"><strong>CSR-RIT</strong><span className="mono">Preparing the engineering experience</span><span className="loading-line"/></div>}
       {failed && <p className="frame-notice" role="status">The visual sequence is unavailable. Explore the full CSR story below.</p>}
       <nav className="chapter-nav" aria-label="Story chapters">{sequences.map((scene, i) => <a href={`#${scene.id}`} aria-label={`0${i + 1} ${scene.label}`} key={scene.id} className={chapter === i ? 'current' : ''} aria-current={chapter === i ? 'step' : undefined}><span className="chapter-number">0{i + 1}</span><span className="chapter-name">{scene.label}</span><span className="chapter-dash"/></a>)}</nav>
 
@@ -158,7 +172,7 @@ export default function Home() {
       </section>
     </div>
 
-    <section className="closing-section"><div className="section-wrap"><Label>Technical community / RIT Chennai</Label><h2 className="closing-title"><span className="closing-title-ink">CSR<span className="accent">—</span>RIT</span></h2><p className="closing-fullname">Community for<br/>Super Intelligence & Robotics</p><p className="closing-institution mono">Rajalakshmi Institute of Technology</p><div className="closing-bottom"><p className="closing-invitation">Explore what the<br/>community is building</p><div className="closing-links"><Link to="/announcements">Announcements<span>01 ↗</span></Link><Link to="/committee">Core Committee<span>02 ↗</span></Link><Link to="/projects">Projects<span>03 ↗</span></Link><Link to="/members">Member portfolio<span>04 ↗</span></Link></div></div></div></section>
+    <section className="closing-section"><div className="section-wrap"><Label>Technical community / RIT Chennai</Label><h2 className="closing-title"><span className="closing-title-ink">CSR<span className="accent">—</span>RIT</span></h2><p className="closing-fullname">Community for<br/>Super Intelligence & Robotics</p><p className="closing-institution mono">Rajalakshmi Institute of Technology</p><div className="closing-bottom"><p className="closing-invitation">Explore what the<br/>community is building</p><div className="closing-links"><Link to="/announcements">Announcements<span>01 ↗</span></Link><Link to="/committee" onPointerEnter={() => prefetchOrbitRoute('/committee')} onFocus={() => prefetchOrbitRoute('/committee')}>Core Committee<span>02 ↗</span></Link><Link to="/projects" onPointerEnter={() => prefetchOrbitRoute('/projects')} onFocus={() => prefetchOrbitRoute('/projects')}>Projects<span>03 ↗</span></Link><Link to="/members" onPointerEnter={() => prefetchOrbitRoute('/members')} onFocus={() => prefetchOrbitRoute('/members')}>Member portfolio<span>04 ↗</span></Link></div></div></div></section>
     <Footer/>
   </main>;
 }

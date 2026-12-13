@@ -20,25 +20,17 @@ import { getMemberWindow, nearestMemberStep, wrapMemberIndex } from '../members/
 import { getMemberInitials, type Member } from '../members/data';
 import { getMemberBadgeLabel } from '../members/badge-label';
 import { getDivisionAccent } from '../members/division-accent';
-import { getBillboardMembers } from '../services/billboard';
+import { DEFAULT_BILLBOARD, getBillboardMembers } from '../services/billboard';
 import { MemberProfile, type MemberProfileOrigin } from '../members/MemberProfile';
 import type { CsrBillboardMember } from '../types/database.types';
 import type { MemberHoverState, MemberScreenPosition } from '../members/MemberOrbitScene';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
+import { mark3DInitReady, mark3DInitStart } from '../lib/perf-marks';
 import '../members/members.css';
 import './committee.css';
 
 const MemberOrbitScene = lazy(() => import('../members/MemberOrbitScene'));
-
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
 
 class CommitteeSceneBoundary extends Component<{ children: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false };
@@ -226,16 +218,17 @@ const STATIC_BOARD: ExecutiveLeader[] = [
 export default function CommitteePage() {
   const compact = useMedia('(max-width: 760px)');
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
-  const [capacity, setCapacity] = useState(compact ? 6 : 12);
+  const [capacity, setCapacity] = useState(12);
   const [scope, setScope] = useState<'all' | 'founding' | 'board' | 'council'>('all');
-  const [billboard, setBillboard] = useState<CsrBillboardMember[]>([]);
+  const [billboard, setBillboard] = useState<CsrBillboardMember[]>(() => DEFAULT_BILLBOARD);
 
   // Load billboard members dynamically from Supabase
   useEffect(() => {
+    mark3DInitStart('/committee');
     let active = true;
     getBillboardMembers().then(res => {
       if (!active) return;
-      setBillboard(res.items || []);
+      if (res.items && res.items.length > 0) setBillboard(res.items);
     });
     return () => {
       active = false;
@@ -333,6 +326,7 @@ export default function CommitteePage() {
   };
 
   const sceneLoaded = useCallback(() => {
+    mark3DInitReady('/committee');
     setSceneReady(true);
     setSceneFailed(false);
   }, []);
@@ -572,13 +566,15 @@ export default function CommitteePage() {
       }`}
       aria-label="CSR-RIT Core Committee 3D Leadership Orbit"
     >
-      <EngineeringEnvironment
-        variant="members"
-        motion={physics}
-        compact={compact}
-        reducedMotion={reducedMotion}
-        paused={Boolean(profile) || transition === 0}
-      />
+      <ClientOnly>
+        <EngineeringEnvironment
+          variant="members"
+          motion={physics}
+          compact={compact}
+          reducedMotion={reducedMotion}
+          paused={Boolean(profile) || transition === 0}
+        />
+      </ClientOnly>
 
       {/* Row 1: Topline Header */}
       <header className="member-topline">
@@ -747,27 +743,29 @@ export default function CommitteePage() {
             >
               {/* 3D WebGL Canvas */}
               <div className="member-canvas">
-                <CommitteeSceneBoundary onFailure={sceneUnavailable}>
-                  <Suspense fallback={null}>
-                    <MemberOrbitScene
-                      slots={slots}
-                      physics={physics}
-                      hubMotion={hubMotion}
-                      hubHover={hubHover}
-                      focusedPosition={focusedPosition}
-                      compact={compact}
-                      reducedMotion={reducedMotion}
-                      pointer={pointer}
-                      hover={hover}
-                      transition={transition}
-                      onMemberClick={openLeaderProfile}
-                      onFrame={positionControls}
-                      onReady={sceneLoaded}
-                      onFailure={sceneUnavailable}
-                      paused={!stageVisible || Boolean(profile)}
-                    />
-                  </Suspense>
-                </CommitteeSceneBoundary>
+                <ClientOnly defer>
+                  <CommitteeSceneBoundary onFailure={sceneUnavailable}>
+                    <Suspense fallback={null}>
+                      <MemberOrbitScene
+                        slots={slots}
+                        physics={physics}
+                        hubMotion={hubMotion}
+                        hubHover={hubHover}
+                        focusedPosition={focusedPosition}
+                        compact={compact}
+                        reducedMotion={reducedMotion}
+                        pointer={pointer}
+                        hover={hover}
+                        transition={transition}
+                        onMemberClick={openLeaderProfile}
+                        onFrame={positionControls}
+                        onReady={sceneLoaded}
+                        onFailure={sceneUnavailable}
+                        paused={!stageVisible || Boolean(profile)}
+                      />
+                    </Suspense>
+                  </CommitteeSceneBoundary>
+                </ClientOnly>
               </div>
 
               {/* Central 3D Medallion Disc */}

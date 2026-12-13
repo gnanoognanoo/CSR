@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router-dom';
 import { navigation, digital } from './content';
 import { memberDivisions } from './members/data';
 import { useAuth } from './context/AuthContext';
+import { prefetchOrbitRoute } from './lib/orbit-prefetch';
 /** All routes share the unified dark navy engineering surface connected with Home. */
 const LIGHT_ROUTES: readonly string[] = [];
 export const isLightRoute = (pathname: string) => LIGHT_ROUTES.some(route => pathname === route || pathname.startsWith(`${route}/`));
@@ -36,7 +37,13 @@ export function Header(){
       <Brand tone={light ? 'light' : 'dark'} />
       <nav id="main-nav" className={open ? 'is-open' : ''} aria-label="Main navigation">
         {navigation.filter(([path]) => path !== '/join').map(([path, label]) => (
-          <NavLink key={path} to={path} end={path === '/'}>
+          <NavLink
+            key={path}
+            to={path}
+            end={path === '/'}
+            onPointerEnter={() => prefetchOrbitRoute(path)}
+            onFocus={() => prefetchOrbitRoute(path)}
+          >
             {label}
           </NavLink>
         ))}

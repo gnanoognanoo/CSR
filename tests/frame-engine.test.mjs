@@ -89,7 +89,7 @@ test('mobile endpoints and their neighbours only request supplied image files', 
     h.engine.update(4, .75); await h.drain();
     assert.ok(h.requests.length > 10, 'Exercise endpoint neighbours, not only one still');
     for (const { url } of h.requests) {
-      assert.match(url, /\/mobile\/frame_\d{4}\.jpg$/);
+      assert.match(url, /\/mobile\/frame_\d{4}\.(jpg|webp)$/);
       assert.ok(existsSync(path.resolve(root, 'public', `.${url}`)), `Missing mobile asset: ${url}`);
     }
     assert.ok(h.maxActive() <= 4, 'Fetch concurrency must remain bounded');

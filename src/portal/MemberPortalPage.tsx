@@ -7,18 +7,9 @@ import { memberDivisions, getMemberStats, getMemberInitials } from '../members/d
 import { getDivisionAccent } from '../members/division-accent';
 import { Label } from '../components';
 import EngineeringEnvironment from '../background/EngineeringEnvironment';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
 import './portal.css';
-
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false));
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
 
 export default function MemberPortalPage() {
   const { user, profile, isAdmin, signOut, refreshProfile } = useAuth();
@@ -135,13 +126,15 @@ export default function MemberPortalPage() {
   return (
     <main id="main-content" className="portal-page">
       {/* 3D Live Mathematical Particle Environment */}
-      <EngineeringEnvironment
-        variant="members"
-        motion={{ rotation: 0 }}
-        compact={compact}
-        reducedMotion={reducedMotion}
-        paused={false}
-      />
+      <ClientOnly>
+        <EngineeringEnvironment
+          variant="members"
+          motion={{ rotation: 0 }}
+          compact={compact}
+          reducedMotion={reducedMotion}
+          paused={false}
+        />
+      </ClientOnly>
 
       <div className="portal-container">
         {/* Top Header Card */}

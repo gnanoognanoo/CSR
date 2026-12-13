@@ -1,22 +1,13 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { memberDivisions } from '../members/data';
 import { getDivisionAccent } from '../members/division-accent';
 import { submitApplication } from '../services/members';
 import type { CreateApplicationInput } from '../types/database.types';
 import EngineeringEnvironment from '../background/EngineeringEnvironment';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
 import './join.css';
-
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false));
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
 
 export default function JoinCommunityPage() {
   const [formData, setFormData] = useState<CreateApplicationInput>({
@@ -96,13 +87,15 @@ export default function JoinCommunityPage() {
   if (submitted) {
     return (
       <main id="main-content" className="join-page">
-        <EngineeringEnvironment
-          variant="members"
-          motion={{ rotation: 0 }}
-          compact={compact}
-          reducedMotion={reducedMotion}
-          paused={false}
-        />
+        <ClientOnly>
+          <EngineeringEnvironment
+            variant="members"
+            motion={{ rotation: 0 }}
+            compact={compact}
+            reducedMotion={reducedMotion}
+            paused={false}
+          />
+        </ClientOnly>
 
         <div className="join-success-card">
           <div className="join-success-icon" aria-hidden="true">
@@ -145,13 +138,15 @@ export default function JoinCommunityPage() {
   return (
     <main id="main-content" className="join-page">
       {/* 3D Dynamic Particle Environment */}
-      <EngineeringEnvironment
-        variant="members"
-        motion={{ rotation: 0 }}
-        compact={compact}
-        reducedMotion={reducedMotion}
-        paused={false}
-      />
+      <ClientOnly>
+        <EngineeringEnvironment
+          variant="members"
+          motion={{ rotation: 0 }}
+          compact={compact}
+          reducedMotion={reducedMotion}
+          paused={false}
+        />
+      </ClientOnly>
 
       <div className="join-container">
         {/* Page Header */}

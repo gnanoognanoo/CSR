@@ -8,7 +8,7 @@ export const sequences = [
 ] as const;
 export function frameUrl(scene: number, frame: number, mobile: boolean) {
   const sequence = sequences[scene];
-  return `/sequences/${sequence.folder}/${mobile ? 'mobile/' : ''}frame_${String('still' in sequence ? sequence.still : frame + 1).padStart(4, '0')}.jpg`;
+  return `/sequences/${sequence.folder}/${mobile ? 'mobile/' : ''}frame_${String('still' in sequence ? sequence.still : frame + 1).padStart(4, '0')}.webp`;
 }
 export function frameAt(progress: number, count: number, step = 1) {
   const raw = Math.round(Math.max(0, Math.min(1, progress)) * (count - 1));

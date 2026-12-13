@@ -3,18 +3,9 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Label } from '../components';
 import EngineeringEnvironment from '../background/EngineeringEnvironment';
+import { useMedia } from '../hooks/useMedia';
+import { ClientOnly } from '../components/ClientOnly';
 import './auth.css';
-
-function useMedia(query: string) {
-  const [matches, setMatches] = useState(() => (typeof window !== 'undefined' ? window.matchMedia(query).matches : false));
-  useEffect(() => {
-    const media = window.matchMedia(query);
-    const update = () => setMatches(media.matches);
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, [query]);
-  return matches;
-}
 
 export default function LoginPage() {
   const [isSignUp, setIsSignUp] = useState(false);
@@ -137,13 +128,15 @@ export default function LoginPage() {
 
   return (
     <main id="main-content" className="auth-page" aria-label="CSR-RIT Portal Authentication">
-      <EngineeringEnvironment
-        variant="members"
-        motion={{ rotation: 0 }}
-        compact={compact}
-        reducedMotion={reducedMotion}
-        paused={false}
-      />
+      <ClientOnly>
+        <EngineeringEnvironment
+          variant="members"
+          motion={{ rotation: 0 }}
+          compact={compact}
+          reducedMotion={reducedMotion}
+          paused={false}
+        />
+      </ClientOnly>
       <div className="auth-card-wrap">
         <div className="auth-card">
           <div className="auth-header">

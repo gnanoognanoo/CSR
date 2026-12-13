@@ -1,5 +1,11 @@
-import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabase-config';
 import { members as staticMembers, memberDivisions, type Member } from '../members/data';
+
+let supabaseModulePromise: Promise<typeof import('../lib/supabase')> | null = null;
+async function getSupabase() {
+  if (!supabaseModulePromise) supabaseModulePromise = import('../lib/supabase');
+  return (await supabaseModulePromise).supabase;
+}
 import type {
   CsrMember,
   CsrProfile,
@@ -46,6 +52,7 @@ export async function getMembers(): Promise<{ members: Member[]; raw: CsrMember[
   }
 
   try {
+    const supabase = await getSupabase();
     const pageSize = 1000;
     const raw: CsrMember[] = [];
     for (let offset = 0; ; offset += pageSize) {
@@ -93,6 +100,7 @@ export async function createMember(input: CreateMemberInput): Promise<{ data: Cs
   };
   if (input.id) row.id = input.id.trim().toLowerCase();
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_members')
     .insert([row])
@@ -130,6 +138,7 @@ export async function updateMember(id: string, input: UpdateMemberInput): Promis
   if (input.linkedin_url !== undefined) updates.linkedin_url = input.linkedin_url;
   if (input.user_id !== undefined) updates.user_id = input.user_id;
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_members')
     .update(updates)
@@ -149,6 +158,7 @@ export async function deleteMember(id: string): Promise<{ success: boolean; erro
     return { success: false, error: 'Supabase is not configured yet.' };
   }
 
+  const supabase = await getSupabase();
   const { error } = await supabase
     .from('csr_members')
     .delete()
@@ -176,6 +186,7 @@ export async function syncStaticMembersToSupabase(): Promise<{ inserted: number;
     role: m.role || 'Member',
   }));
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_members')
     .upsert(payload, { onConflict: 'id' })
@@ -191,6 +202,7 @@ export async function syncStaticMembersToSupabase(): Promise<{ inserted: number;
 export async function getMemberByUserId(userId: string): Promise<CsrMember | null> {
   if (!isSupabaseConfigured) return null;
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_members')
     .select('*')
@@ -209,6 +221,7 @@ export async function getAllProfiles(): Promise<{ profiles: CsrProfile[]; error?
     return { profiles: [], error: 'Supabase is not configured.' };
   }
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_profiles')
     .select('*')
@@ -226,6 +239,7 @@ export async function updateProfileRole(userId: string, role: UserRole): Promise
     return { success: false, error: 'Supabase is not configured.' };
   }
 
+  const supabase = await getSupabase();
   const { error } = await supabase
     .from('csr_profiles')
     .update({ role, updated_at: new Date().toISOString() })
@@ -248,6 +262,7 @@ export async function linkUserToMember(userId: string, memberId: string | null):
   }
 
   // H2 FIX: Call verified claim_member_profile RPC to enforce email-matching
+  const supabase = await getSupabase();
   const { data, error } = await supabase.rpc('claim_member_profile', {
     target_member_id: memberId,
   });
@@ -287,6 +302,7 @@ export async function submitApplication(input: CreateApplicationInput): Promise<
     return { data: null, error: 'Database service is currently unavailable.' };
   }
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_applications')
     .insert([{
@@ -320,6 +336,7 @@ export async function getApplications(): Promise<{ applications: CsrApplication[
     return { applications: [], error: 'Supabase is not configured.' };
   }
 
+  const supabase = await getSupabase();
   const { data, error } = await supabase
     .from('csr_applications')
     .select('*')
@@ -337,6 +354,7 @@ export async function updateApplicationStatus(id: string, status: ApplicationSta
     return { success: false, error: 'Supabase is not configured.' };
   }
 
+  const supabase = await getSupabase();
   const { error } = await supabase
     .from('csr_applications')
     .update({ status, updated_at: new Date().toISOString() })
@@ -355,6 +373,7 @@ export async function approveApplicationAndAddToRoster(app: CsrApplication): Pro
   }
 
   // M4 FIX: Use atomic RPC transaction in PostgreSQL
+  const supabase = await getSupabase();
   const { data, error } = await supabase.rpc('approve_csr_application', {
     app_id: app.id,
   });
