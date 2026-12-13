@@ -1,7 +1,6 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { FrameEngine } from './frame-engine';
 import { markCinemaReady } from './lib/perf-marks';
-import { schedulePostHomeOrbitPrefetch } from './lib/orbit-prefetch';
 
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
@@ -26,22 +25,15 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
     const mobile = matchMedia('(max-width: 760px)').matches;
     let engine: FrameEngine | undefined;
 
-    let cancelOrbitPrefetch: (() => void) | undefined;
-    const triggerPostHomePrefetch = () => {
-      if (!cancelOrbitPrefetch) cancelOrbitPrefetch = schedulePostHomeOrbitPrefetch(mobile);
-    };
-
     if (!reduced) {
       engine = new FrameEngine(canvas.current, mobile, false, ok => {
         markCinemaReady();
         setReady(true);
         setFailed(!ok);
-        triggerPostHomePrefetch();
       });
     } else {
       markCinemaReady();
       setReady(true);
-      triggerPostHomePrefetch();
     }
 
     // Never block navigation or content for a stalled connection.
@@ -190,7 +182,6 @@ export function useExperience(root: RefObject<HTMLDivElement | null>, canvas: Re
       revealObserver?.disconnect();
       layoutObserver.disconnect();
       observer.disconnect();
-      cancelOrbitPrefetch?.();
       engine?.destroy();
     };
   }, [root, canvas, reduced]);

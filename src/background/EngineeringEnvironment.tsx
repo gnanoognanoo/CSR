@@ -39,7 +39,7 @@ export default function InteractiveParticleBackground(props: EngineeringEnvironm
     const context = surface?.getContext('2d', { alpha: true });
     if (!surface || !context) return;
 
-    let width = 1, height = 1;
+    let width = 1, height = 1, boundsLeft = 0, boundsTop = 0;
     let budget = getParticleSettings(settings.current.compact, window.devicePixelRatio);
     let particles: Particle[] = [];
     let frame = 0, previousTime = 0;
@@ -118,6 +118,8 @@ export default function InteractiveParticleBackground(props: EngineeringEnvironm
 
     const resize = () => {
       const bounds = surface.getBoundingClientRect();
+      boundsLeft = bounds.left;
+      boundsTop = bounds.top;
       width = Math.max(1, bounds.width);
       height = Math.max(1, bounds.height);
       budget = getParticleSettings(settings.current.compact, window.devicePixelRatio);
@@ -129,9 +131,8 @@ export default function InteractiveParticleBackground(props: EngineeringEnvironm
     };
     const move = (clientX: number, clientY: number, touch: boolean) => {
       if (!running()) return;
-      const bounds = surface.getBoundingClientRect();
-      mouse.x = clientX - bounds.left;
-      mouse.y = clientY - bounds.top;
+      mouse.x = clientX - boundsLeft;
+      mouse.y = clientY - boundsTop;
       // Use the touch budget on tablets too, independently of the page breakpoint.
       const interaction = getParticleSettings(touch || settings.current.compact, window.devicePixelRatio);
       budget.radius = interaction.radius;

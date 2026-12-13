@@ -44,15 +44,10 @@ export function prefetchOrbitRoute(path: string): void {
 
   if (route === '/projects') {
     void import('../projects/ProjectOrbitPage').catch(() => {});
-    void import('../projects/OrbitScene').catch(() => {});
-    const compact = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 760px)').matches;
-    void prefetchProjectModels(compact);
   } else if (route === '/members') {
     void import('../members/MemberOrbitPage').catch(() => {});
-    void import('../members/MemberOrbitScene').catch(() => {});
   } else if (route === '/committee') {
     void import('../committee/CommitteePage').catch(() => {});
-    void import('../members/MemberOrbitScene').catch(() => {});
   }
 }
 

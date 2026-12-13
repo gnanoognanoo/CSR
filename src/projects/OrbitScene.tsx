@@ -233,6 +233,37 @@ function polygonShape(points: readonly (readonly [number, number])[]) {
   return shape
 }
 
+const INTERFACE_PRINT_CACHE = new Map<string, CanvasTexture>()
+
+function getCachedInterfacePrint(number: number, selected: boolean): CanvasTexture {
+  const key = `${number}:${selected ? 1 : 0}`
+  const existing = INTERFACE_PRINT_CACHE.get(key)
+  if (existing) return existing
+  const canvas = document.createElement('canvas')
+  canvas.width = 512; canvas.height = 32
+  const context = canvas.getContext('2d')!
+  context.scale(0.5, 0.5)
+  const ink = selected ? '#64C9F2' : '#38A7E0'
+  context.strokeStyle = ink; context.fillStyle = ink; context.lineWidth = 2
+  context.beginPath(); context.arc(36, 32, 19, 0, Math.PI * 2); context.stroke()
+  context.textAlign = 'center'; context.textBaseline = 'middle'
+  context.font = '500 22px "IBM Plex Mono", monospace'
+  context.fillText(String(number).padStart(2, '0'), 36, 32)
+  // A single recessed status strip and a tiny service icon stay subordinate
+  // to the photograph, just like the two details on the supplied reference.
+  context.globalAlpha = .5
+  context.fillRect(99, 30, 84, 2); context.fillRect(189, 30, 20, 2)
+  context.globalAlpha = 1
+  context.beginPath(); context.arc(976, 24, 7, 0, Math.PI * 2); context.stroke()
+  context.beginPath(); context.moveTo(961, 47); context.lineTo(963, 39)
+  context.quadraticCurveTo(976, 29, 989, 39); context.lineTo(991, 47); context.closePath(); context.stroke()
+  context.fillRect(1000, 20, 3, 3); context.fillRect(1007, 27, 3, 3)
+  const texture = new CanvasTexture(canvas)
+  texture.colorSpace = SRGBColorSpace
+  INTERFACE_PRINT_CACHE.set(key, texture)
+  return texture
+}
+
 /** A physical dark display screen, with machined rails and restrained blue trim. */
 function PreviewModule({ slot, selected, height, reducedMotion }: { slot: ProjectSlot; selected: boolean; height: number; reducedMotion: boolean }) {
   const layout = getProjectPreviewLayout(ORBIT_PREVIEW_WIDTH, height)
@@ -317,30 +348,7 @@ function PreviewModule({ slot, selected, height, reducedMotion }: { slot: Projec
   }, [height])
   useEffect(() => () => shadow.dispose(), [shadow])
   const number = (slot.projectIndex ?? slot.index) + 1
-  const interfacePrint = useMemo(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = 1024; canvas.height = 64
-    const context = canvas.getContext('2d')!
-    const ink = selected ? '#64C9F2' : '#38A7E0'
-    context.strokeStyle = ink; context.fillStyle = ink; context.lineWidth = 2
-    context.beginPath(); context.arc(36, 32, 19, 0, Math.PI * 2); context.stroke()
-    context.textAlign = 'center'; context.textBaseline = 'middle'
-    context.font = '500 22px "IBM Plex Mono", monospace'
-    context.fillText(String(number).padStart(2, '0'), 36, 32)
-    // A single recessed status strip and a tiny service icon stay subordinate
-    // to the photograph, just like the two details on the supplied reference.
-    context.globalAlpha = .5
-    context.fillRect(99, 30, 84, 2); context.fillRect(189, 30, 20, 2)
-    context.globalAlpha = 1
-    context.beginPath(); context.arc(976, 24, 7, 0, Math.PI * 2); context.stroke()
-    context.beginPath(); context.moveTo(961, 47); context.lineTo(963, 39)
-    context.quadraticCurveTo(976, 29, 989, 39); context.lineTo(991, 47); context.closePath(); context.stroke()
-    context.fillRect(1000, 20, 3, 3); context.fillRect(1007, 27, 3, 3)
-    const texture = new CanvasTexture(canvas)
-    texture.colorSpace = SRGBColorSpace
-    return texture
-  }, [number, selected])
-  useEffect(() => () => interfacePrint.dispose(), [interfacePrint])
+  const interfacePrint = useMemo(() => getCachedInterfacePrint(number, selected), [number, selected])
   useFrame((_, delta) => {
     if (!module.current) return
     const blend = reducedMotion ? 1 : 1 - Math.exp(-Math.min(delta, .1) * 9)
@@ -457,12 +465,10 @@ export default function OrbitScene(props: OrbitSceneProps) {
         gl={{ alpha: true, antialias: !props.compact, powerPreference: 'high-performance' }} fallback={null}>
         <CameraPerspective />
         <MotionFrame {...sceneProps} />
-        <ambientLight intensity={.42} />
-        <hemisphereLight args={['#F4F9FF', '#315C7C', .6]} />
-        <directionalLight position={[-5, 7, 9]} intensity={2.5} color="#F5FAFF" />
-        <directionalLight position={[5, -3, 3]} intensity={.95} color="#D7E8F3" />
-        <directionalLight position={[3, 5, -3]} intensity={1.85} color="#8AD4F6" />
-        <directionalLight position={[-6, -2, -4]} intensity={.9} color="#E3F3FF" />
+        <ambientLight intensity={.48} />
+        <hemisphereLight args={['#F4F9FF', '#315C7C', .72]} />
+        <directionalLight position={[-5, 7, 9]} intensity={2.6} color="#F5FAFF" />
+        <directionalLight position={[4, 4, -4]} intensity={1.9} color="#8AD4F6" />
         <Environment resolution={props.compact ? 64 : 128} frames={1} environmentIntensity={.7}>
           <Lightformer form="rect" position={[-4, 5, 6]} scale={[5, 6, 1]} target={[0, 0, 0]} intensity={3} color="#ffffff" />
           <Lightformer form="rect" position={[6, 1, 4]} scale={[4, 7, 1]} target={[0, 0, 0]} intensity={2} color="#EAF4FA" />

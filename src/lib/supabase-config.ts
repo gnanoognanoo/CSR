@@ -3,8 +3,18 @@
  * Kept separate from `@supabase/supabase-js` so static SSG routes do not pull the
  * 224 kB Supabase SDK into the initial root bundle just to inspect configuration state.
  */
-export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+type RuntimeEnv = {
+  VITE_SUPABASE_URL?: string;
+  VITE_SUPABASE_ANON_KEY?: string;
+};
+
+const runtimeEnv: RuntimeEnv | undefined =
+  typeof window !== 'undefined'
+    ? (window as unknown as { __CSR_ENV__?: RuntimeEnv }).__CSR_ENV__
+    : undefined;
+
+export const supabaseUrl = (import.meta.env.VITE_SUPABASE_URL || runtimeEnv?.VITE_SUPABASE_URL || '').trim();
+export const supabaseAnonKey = (import.meta.env.VITE_SUPABASE_ANON_KEY || runtimeEnv?.VITE_SUPABASE_ANON_KEY || '').trim();
 
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&

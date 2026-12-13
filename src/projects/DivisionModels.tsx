@@ -1,7 +1,7 @@
 import { Component, Suspense, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useGLTF } from '@react-three/drei'
-import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3, PointLight } from 'three'
+import { Box3, Color, Group, Mesh, MeshStandardMaterial, Vector3 } from 'three'
 import { getModelPose, ORBIT_ACTIVE_SCALE, ORBIT_CAMERA_Z, ORBIT_MODEL_SIZE, type ModelEmphasis, type ModelScreenPosition, type ProjectScreenPosition } from './orbit-geometry'
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import type { OrbitPhysicsController } from './useOrbitPhysics'
@@ -104,7 +104,8 @@ function SuppliedModel({ index, compact, modelEmphasis, modelMotion }: { index: 
       if (!(child instanceof Mesh)) return
       const positions = child.geometry.getAttribute('position')
       if (!positions) return
-      for (let index = 0; index < positions.count; index++) {
+      const stride = Math.max(1, Math.floor(positions.count / 2000))
+      for (let index = 0; index < positions.count; index += stride) {
         child.getVertexPosition(index, vertex).applyMatrix4(child.matrixWorld)
         includeSpinVertex(envelope, vertex.x, vertex.y, vertex.z, ORBIT_MODEL_SIZE, ORBIT_ACTIVE_SCALE, closestDistance)
       }
@@ -112,10 +113,18 @@ function SuppliedModel({ index, compact, modelEmphasis, modelMotion }: { index: 
     result.scale.setScalar(fullSpinNormalization(envelope, ORBIT_MODEL_SIZE, ORBIT_ACTIVE_SCALE, closestDistance))
     return { object: result, materials }
   }, [scene, orientation, compact])
+  const lastEmphasis = useRef({ active: -1, hover: -1, held: -1 })
   useFrame(() => {
     const active = modelEmphasis?.[index]?.active ?? 0
     const hover = modelEmphasis?.[index]?.hover ?? 0
     const held = modelMotion.get(index).held
+    const prev = lastEmphasis.current
+    if (Math.abs(active - prev.active) < 0.002 && Math.abs(hover - prev.hover) < 0.002 && Math.abs(held - prev.held) < 0.002) {
+      return
+    }
+    prev.active = active
+    prev.hover = hover
+    prev.held = held
     normalized.materials.forEach(({ material, color, environment }) => {
       material.color.copy(color).multiplyScalar(1 + active * (index === 0 ? .025 : .08) + hover * .04 + held * .06)
       material.envMapIntensity = Math.max(.8, environment) * (1 + active * .22 + held * .3)
@@ -128,7 +137,6 @@ function SuppliedModel({ index, compact, modelEmphasis, modelMotion }: { index: 
 function DivisionObject({ index, modelMotion, selectedDivision, modelHoverIndex, modelEmphasis, reducedMotion, compact, onSelect }: DivisionModelsProps & { index: number }) {
   const anchor = useRef<Group>(null)
   const body = useRef<Group>(null)
-  const rim = useRef<PointLight>(null)
   const spin = useRef(createModelSpin(index))
   const selected = index === selectedDivision
   const hovered = modelHoverIndex === index
@@ -147,10 +155,6 @@ function DivisionObject({ index, modelMotion, selectedDivision, modelHoverIndex,
     // A complete, monotonic local turn exposes front, sides and back. It has
     // its own clock and never changes the orbital anchor or project selection.
     body.current.rotation.set(0, spin.current.angle, 0)
-    if (rim.current) {
-      const activeLight = (index === 0 ? 1.5 : 3) * emphasis.active
-      rim.current.intensity = 2.2 + activeLight + 1.6 * emphasis.hover * (1 - emphasis.active) + 2 * motion.held
-    }
   })
 
   const select = (event: ThreeEvent<MouseEvent>) => { event.stopPropagation(); onSelect?.(index) }
@@ -160,9 +164,6 @@ function DivisionObject({ index, modelMotion, selectedDivision, modelHoverIndex,
         <Suspense fallback={<ModelRegistration />}><SuppliedModel index={index} compact={compact} modelEmphasis={modelEmphasis} modelMotion={modelMotion} /></Suspense>
       </ModelBoundary>
     </group>
-    {/* Light follows the orbit, but stays outside the rotating body so its
-        highlights travel across the object's changing surface normals. */}
-    <pointLight ref={rim} position={[1.8, 1.7, 2.4]} intensity={2.2} distance={6} decay={2} color="#c3eaff" />
   </group>
 }
 

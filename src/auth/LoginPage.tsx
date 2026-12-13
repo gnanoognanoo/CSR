@@ -157,13 +157,15 @@ export default function LoginPage() {
             </p>
           </div>
 
-        {!isConfigured && (
-          <div className="auth-alert error" style={{ marginBottom: '20px' }}>
-            <div>
-              <strong>Supabase not configured:</strong> Please configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your <code>.env</code> file.
+        <ClientOnly>
+          {!isConfigured && (
+            <div className="auth-alert error" style={{ marginBottom: '20px' }}>
+              <div>
+                <strong>Supabase not configured:</strong> Please configure <code>VITE_SUPABASE_URL</code> and <code>VITE_SUPABASE_ANON_KEY</code> in your <code>.env</code> file.
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </ClientOnly>
 
         {/* VERIFICATION SENT SCREEN */}
         {verificationSentEmail ? (

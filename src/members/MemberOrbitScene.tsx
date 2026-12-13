@@ -1,7 +1,7 @@
 import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type MutableRefObject, type ReactNode } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Environment, Lightformer } from '@react-three/drei'
-import { CanvasTexture, Color, Group, LineBasicMaterial, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type PerspectiveCamera } from 'three'
+import { CanvasTexture, Color, Group, LineBasicMaterial, Mesh, MeshBasicMaterial, MeshStandardMaterial, SRGBColorSpace, type PerspectiveCamera } from 'three'
 import type { OrbitPhysicsController } from '../projects/useOrbitPhysics'
 import type { HubMotionController } from '../projects/hub-motion'
 import ProjectHub from '../projects/ProjectHub'
@@ -153,17 +153,17 @@ function badgeTexture(ordinal: number, accent: DivisionAccent): CanvasTexture {
 
 function badgeShadowTexture() {
   const canvas = document.createElement('canvas')
-  canvas.width = 512; canvas.height = 448
+  canvas.width = 256; canvas.height = 224
   const context = canvas.getContext('2d')!
   const hex = (inset: number) => {
-    const w = 512 - inset * 2, h = 448 - inset * 2
+    const w = 256 - inset * 2, h = 224 - inset * 2
     context.beginPath(); context.moveTo(inset + w * .25, inset); context.lineTo(inset + w * .75, inset)
     context.lineTo(inset + w, inset + h / 2); context.lineTo(inset + w * .75, inset + h)
     context.lineTo(inset + w * .25, inset + h); context.lineTo(inset, inset + h / 2); context.closePath(); context.fill()
   }
-  context.filter = 'blur(20px)'; context.fillStyle = 'rgba(16,62,91,.22)'; hex(85)
-  context.filter = 'blur(7px)'; context.fillStyle = 'rgba(18,40,60,.16)'; hex(93)
-  context.filter = 'blur(11px)'; context.strokeStyle = 'rgba(54,206,232,.48)'; context.lineWidth = 10; context.stroke()
+  context.filter = 'blur(10px)'; context.fillStyle = 'rgba(16,62,91,.22)'; hex(42)
+  context.filter = 'blur(4px)'; context.fillStyle = 'rgba(18,40,60,.16)'; hex(46)
+  context.filter = 'blur(6px)'; context.strokeStyle = 'rgba(54,206,232,.48)'; context.lineWidth = 5; context.stroke()
   const texture = new CanvasTexture(canvas)
   texture.colorSpace = SRGBColorSpace
   return texture
@@ -173,6 +173,7 @@ type MotionState = MutableRefObject<number>
 
 function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slot: MemberOrbitSlot; scene: MemberOrbitSceneProps; visibility: MotionState; shadowTexture: CanvasTexture; geometry: MemberBadgeGeometry }) {
   const group = useRef<Group>(null)
+  const outgoingMesh = useRef<Mesh>(null)
   const { size } = useThree()
   const layout = getMemberOrbitLayout(size.width, size.height, scene.compact)
   const accent = useMemo(() => getDivisionAccent(slot.member), [slot.member])
@@ -237,7 +238,9 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
     nodes.opacity = opacity
     shadow.opacity = opacity * (.64 + pose.frontness * .18 + illumination * .18)
     face.opacity = opacity * textureBlend.current
-    outgoingFace.opacity = opacity * (1 - textureBlend.current)
+    const outgoingOpacity = opacity * (1 - textureBlend.current)
+    outgoingFace.opacity = outgoingOpacity
+    if (outgoingMesh.current) outgoingMesh.current.visible = Boolean(outgoingFace.map) && outgoingOpacity > 0.002
     if (outgoingFace.map && textureBlend.current > .999) {
       outgoingFace.map = null; outgoingFace.needsUpdate = true
     }
@@ -254,7 +257,7 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
     <mesh geometry={geometry.innerTrace} position={[0, 0, front + .032]} material={innerTrace} dispose={null} />
     <lineSegments geometry={geometry.tracks} position={[0, 0, front + .034]} material={tracks} dispose={null} />
     <mesh geometry={geometry.nodes} position={[0, 0, front + .036]} material={nodes} dispose={null} />
-    <mesh geometry={geometry.face} position={[0, 0, front + .025]} material={outgoingFace} dispose={null} />
+    <mesh ref={outgoingMesh} visible={false} geometry={geometry.face} position={[0, 0, front + .025]} material={outgoingFace} dispose={null} />
     <mesh geometry={geometry.face} position={[0, 0, front + .026]} material={face} dispose={null} />
   </group>
 }
@@ -326,11 +329,10 @@ export default function MemberOrbitScene(scene: MemberOrbitSceneProps) {
       dpr={scene.compact ? 1 : [1, 1.25]}
       gl={{ alpha: true, antialias: !scene.compact, powerPreference: 'high-performance' }}
     >
-      <ambientLight intensity={.38} />
-      <hemisphereLight args={['#FFFFFF', '#8FA3B8', .55]} />
-      <directionalLight position={[-8, 10, 14]} color="#FFFFFF" intensity={2.1} />
-      <directionalLight position={[12, -4, 8]} color="#E8F1F7" intensity={.65} />
-      <directionalLight position={[-12, 4, -6]} color="#4AC3E8" intensity={1.3} />
+      <ambientLight intensity={.45} />
+      <hemisphereLight args={['#FFFFFF', '#8FA3B8', .65]} />
+      <directionalLight position={[-8, 10, 14]} color="#FFFFFF" intensity={2.2} />
+      <directionalLight position={[-10, 4, -6]} color="#4AC3E8" intensity={1.4} />
       <Suspense fallback={null}>
         <Environment resolution={scene.compact ? 64 : 128} frames={1} environmentIntensity={.5}>
           <Lightformer form="rect" intensity={2} color="#FFFFFF" position={[-6, 7, 8]} scale={[10, 5, 1]} />

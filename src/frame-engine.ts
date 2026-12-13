@@ -27,7 +27,7 @@ export class FrameEngine {
   private ready = false;
   private context: CanvasRenderingContext2D;
   constructor(private canvas: HTMLCanvasElement, private mobile: boolean, private reduced: boolean, private onReady: (ok: boolean) => void) {
-    this.context = (canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d', { alpha: false }))!;
+    this.context = canvas.getContext('2d', { alpha: false })!;
     this.step = mobile || (navigator.hardwareConcurrency || 8) <= 4 ? 2 : 1;
     this.resize();
     this.request(0, 0, 100);
@@ -66,7 +66,7 @@ export class FrameEngine {
       if (progress > .55 && scene < 4) this.scheduleWarm(scene + 1, 0, 24);
     }
     if (this.blend > 0) this.request(scene + 1, 0, 95);
-    this.drawSoon();
+    this.draw();
   }
   prefetch(scene: number) { if (!this.reduced) this.request(scene, 0, 35); }
   private scheduleWarm(scene: number, start: number, count: number) {
@@ -86,7 +86,7 @@ export class FrameEngine {
     // Mobile assets use source indices 0,2,...238,239, including the exact endpoint.
     if (frame !== sequences[scene].count - 1) frame = Math.floor(frame / this.step) * this.step;
     const key = `${scene}:${frame}`;
-    if (this.blobs.has(key)) { if (priority >= 60) void this.decode(key); return; }
+    if (this.blobs.has(key)) { if (priority >= 48) void this.decode(key); return; }
     if (this.pending.has(key) || (this.failed.get(key) || 0) > Date.now()) return;
     const old = this.queue.find(j => j.key === key);
     if (old) old.priority = Math.max(old.priority, priority);
@@ -190,21 +190,25 @@ export class FrameEngine {
     const dh = Math.round(h);
     this.context.drawImage(image, dx, dy, dw, dh);
   }
+  private draw() {
+    if (this.disposed) return;
+    const current = this.closest(this.scene, this.frame); if (!current) return; // Keep the previous drawn frame while loading.
+    const next = this.blend > 0 ? this.closest(this.scene + 1, 0) : undefined;
+    const signature = `${current[0]}:${next?.[0]}:${this.blend.toFixed(3)}`;
+    if (signature === this.lastDraw) return;
+    const start = performance.now();
+    this.context.globalAlpha = 1; this.cover(current[1], this.scene);
+    if (next) { this.context.globalAlpha = this.blend; this.cover(next[1], this.scene + 1); this.context.globalAlpha = 1; }
+    if (!this.canvas.dataset.frame) this.canvas.dataset.frame = current[0];
+    this.lastDraw = signature;
+    if (performance.now() - start > 12) this.slowDraws++;
+    if (this.slowDraws > 3) this.step = 2;
+  }
   private drawSoon() {
     if (this.raf || this.disposed) return;
     this.raf = requestAnimationFrame(() => {
       this.raf = 0;
-      const current = this.closest(this.scene, this.frame); if (!current) return; // Keep the previous drawn frame while loading.
-      const next = this.blend > 0 ? this.closest(this.scene + 1, 0) : undefined;
-      const signature = `${current[0]}:${next?.[0]}:${this.blend.toFixed(3)}`;
-      if (signature === this.lastDraw) return;
-      const start = performance.now();
-      this.context.globalAlpha = 1; this.cover(current[1], this.scene);
-      if (next) { this.context.globalAlpha = this.blend; this.cover(next[1], this.scene + 1); this.context.globalAlpha = 1; }
-      if (!this.canvas.dataset.frame) this.canvas.dataset.frame = current[0];
-      this.lastDraw = signature;
-      if (performance.now() - start > 12) this.slowDraws++;
-      if (this.slowDraws > 3) this.step = 2;
+      this.draw();
     });
   }
   destroy() {

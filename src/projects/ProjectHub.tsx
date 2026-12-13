@@ -32,9 +32,9 @@ export default function ProjectHub({ motion, layout: suppliedLayout, viewSize, c
     const face = new Shape()
     face.absarc(0, 0, layout.radius, 0, Math.PI * 2, false)
     const geometry = new ExtrudeGeometry(face, {
-      depth: layout.depth, steps: 1, curveSegments: 96,
+      depth: layout.depth, steps: 1, curveSegments: 48,
       bevelEnabled: true, bevelSize: layout.bevel,
-      bevelThickness: layout.bevel, bevelSegments: 5,
+      bevelThickness: layout.bevel, bevelSegments: 2,
     })
     geometry.translate(0, 0, -layout.depth / 2)
     return geometry
@@ -43,8 +43,9 @@ export default function ProjectHub({ motion, layout: suppliedLayout, viewSize, c
 
   const print = useMemo(() => {
     const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 1024
+    canvas.width = canvas.height = 512
     const context = canvas.getContext('2d')!
+    context.scale(0.5, 0.5)
     const fontTokens = getComputedStyle(document.documentElement)
     const displayFont = fontTokens.getPropertyValue('--font-display').trim() || '"Sora", sans-serif'
     const monoFont = fontTokens.getPropertyValue('--font-mono').trim() || '"IBM Plex Mono", monospace'
@@ -68,7 +69,7 @@ export default function ProjectHub({ motion, layout: suppliedLayout, viewSize, c
     paint()
     const texture = new CanvasTexture(canvas)
     texture.colorSpace = SRGBColorSpace
-    texture.anisotropy = 8
+    texture.anisotropy = 4
     return { texture, paint }
   }, [emblem, label])
   useEffect(() => {
@@ -108,20 +109,20 @@ export default function ProjectHub({ motion, layout: suppliedLayout, viewSize, c
       </mesh>
       {[0, Math.PI].map((faceRotation, index) => <group key={index} rotation={[0, faceRotation, 0]} name={index === 0 ? 'csr-rit-front-face' : 'csr-rit-reverse-face'}>
         <mesh position={[0, 0, front + .004]}>
-          <torusGeometry args={[layout.radius - .035, .026, 10, 128]} />
+          <torusGeometry args={[layout.radius - .035, .026, 8, 48]} />
           <meshStandardMaterial color="#4A99C6" metalness={.7} roughness={.27} />
         </mesh>
         <mesh position={[0, 0, front + .006]}>
-          <torusGeometry args={[layout.radius - .11, .012, 8, 128]} />
+          <torusGeometry args={[layout.radius - .11, .012, 6, 48]} />
           <meshStandardMaterial color="#D5E8F2" metalness={.45} roughness={.32} />
         </mesh>
         <mesh position={[0, 0, front + .012]}>
-          <circleGeometry args={[layout.radius - .15, 128]} />
+          <circleGeometry args={[layout.radius - .15, 48]} />
           <meshBasicMaterial map={print.texture} transparent toneMapped={false} depthWrite={false} />
         </mesh>
       </group>)}
       <mesh>
-        <torusGeometry args={[layout.radius + layout.bevel * .6, .021, 8, 128]} />
+        <torusGeometry args={[layout.radius + layout.bevel * .6, .021, 6, 48]} />
         <meshStandardMaterial color="#1489C9" emissive="#38A7E0" emissiveIntensity={.1} metalness={.68} roughness={.25} />
       </mesh>
     </group>
