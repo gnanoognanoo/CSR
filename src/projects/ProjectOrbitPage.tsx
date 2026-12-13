@@ -43,7 +43,8 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
   const [hoveredModel, setHoveredModel] = useState<number | null>(null);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [sceneReady, setSceneReady] = useState(false);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const pointer = useRef({ x: 0, y: 0 });
+  const stageBounds = useRef({ left: 0, top: 0, width: 1, height: 1 });
   const compact = useMedia('(max-width: 760px)');
   const reducedMotion = useMedia('(prefers-reduced-motion: reduce)');
   const selectedDivision = projectDivisions[divisionIndex];
@@ -199,21 +200,37 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
     return () => cancelAnimationFrame(frame);
   }, [sceneReady, sceneFailed, projectPhysics, modelMotion, hubMotion, positionControls, reducedMotion, divisionIndex]);
 
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const syncBounds = () => {
+      const rect = el.getBoundingClientRect();
+      stageBounds.current = { left: rect.left, top: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+    };
+    syncBounds();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncBounds) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', syncBounds, { passive: true });
+    return () => { observer?.disconnect(); window.removeEventListener('resize', syncBounds); };
+  }, []);
+
   const angleAt = (event: ReactPointerEvent) => {
-    const bounds = stage.current!.getBoundingClientRect();
+    const bounds = stageBounds.current;
     return Math.atan2((event.clientY - bounds.top - bounds.height / 2) / Math.cos(getOrbitTilt(bounds.width, bounds.height)), event.clientX - bounds.left - bounds.width / 2) * 180 / Math.PI;
   };
   const ringPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0 || overlayOpen || ringGesture.current || modelGesture.current || (event.target as HTMLElement).closest('.orbit-model-target')) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
+    const rect = event.currentTarget.getBoundingClientRect();
+    const bounds = { left: rect.left, top: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+    stageBounds.current = bounds;
     projectPhysics.beginDrag(); suppressClick.current = null;
     ringGesture.current = { pointerId: event.pointerId, x: event.clientX, y: event.clientY, angle: angleAt(event), lastTime: performance.now(), moved: false, horizontal: Math.hypot(event.clientX - bounds.left - bounds.width / 2, event.clientY - bounds.top - bounds.height / 2) < Math.min(bounds.width, bounds.height) * .13 };
   };
   const ringPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
     if (!reducedMotion && event.pointerType !== 'touch' && !modelGesture.current) {
-      const next = { x: (event.clientX - bounds.left) / bounds.width * 2 - 1, y: (event.clientY - bounds.top) / bounds.height * 2 - 1 };
-      setPointer(next);
+      const bounds = stageBounds.current;
+      pointer.current.x = (event.clientX - bounds.left) / bounds.width * 2 - 1;
+      pointer.current.y = (event.clientY - bounds.top) / bounds.height * 2 - 1;
     }
     const active = ringGesture.current;
     if (!active || active.pointerId !== event.pointerId || modelGesture.current) return;
@@ -272,10 +289,10 @@ export default function ProjectOrbitPage({ archive = projects }: { archive?: rea
     <div className="orbital-stage-wrap">
       <div ref={stage} className="orbital-stage" role="group" aria-label="Project selector ring. Scroll or drag the ring to browse projects. Drag and throw a floating division model, or click to open its division projects." tabIndex={0}
         onPointerDown={ringPointerDown} onPointerMove={ringPointerMove} onPointerUp={event => ringPointerEnd(event)} onPointerCancel={event => ringPointerEnd(event, true)} onLostPointerCapture={event => ringPointerEnd(event, true)}
-        onPointerLeave={() => { if (ringGesture.current && !ringGesture.current.moved) { projectPhysics.cancelDrag(); ringGesture.current = null; setIsDraggingRing(false); } if (!ringGesture.current) setPointer({ x: 0, y: 0 }); }}
+        onPointerLeave={() => { if (ringGesture.current && !ringGesture.current.moved) { projectPhysics.cancelDrag(); ringGesture.current = null; setIsDraggingRing(false); } if (!ringGesture.current) { pointer.current.x = 0; pointer.current.y = 0; } }}
         onClickCapture={event => { if (event.detail === 0) return; const blocked = suppressClick.current; if (!blocked) return; if (performance.now() >= blocked.until) { suppressClick.current = null; return; } if (blocked.target && !blocked.target.contains(event.target as Node)) return; suppressClick.current = null; event.preventDefault(); event.stopPropagation(); }}
         onKeyDown={event => { if (overlayOpen || modelGesture.current || (event.target as HTMLElement).closest('.orbit-model-target')) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); advance(event.key === 'ArrowRight' ? 1 : -1); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); focusProject(event.key === 'Home' ? 0 : archive.length - 1); } }}>
-        <div className="orbital-canvas"><ClientOnly defer><SceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><OrbitScene projectPhysics={projectPhysics} modelMotion={modelMotion} hubMotion={hubMotion} selectedDivision={divisionIndex} projectCount={PROJECT_SLOT_COUNT} projects={archive} projectSlots={projectSlots} selectedProject={projectIndex} reducedMotion={reducedMotion} compact={compact} pointer={pointer} modelHoverIndex={hoveredModel} onSelect={selectDivision} onProjectClick={openProject} onPlaceholderClick={selectPlaceholder} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen}/></Suspense></SceneBoundary></ClientOnly></div>
+        <div className="orbital-canvas"><ClientOnly defer><SceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><OrbitScene projectPhysics={projectPhysics} modelMotion={modelMotion} hubMotion={hubMotion} selectedDivision={divisionIndex} projectCount={PROJECT_SLOT_COUNT} projects={archive} projectSlots={projectSlots} selectedProject={projectIndex} reducedMotion={reducedMotion} compact={compact} pointer={pointer.current} modelHoverIndex={hoveredModel} onSelect={selectDivision} onProjectClick={openProject} onPlaceholderClick={selectPlaceholder} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen}/></Suspense></SceneBoundary></ClientOnly></div>
         <button ref={hub} className="orbit-sun" onClick={openArchive} aria-label="RIT — show all CSR projects">
           <span className="orbit-disc-fallback">
             <span className="orbit-hub-face"><img src="/brand/rit-emblem.png" alt="Rajalakshmi Institute of Technology emblem"/><strong>CSR-RIT</strong><span>PROJECT ARCHIVE</span></span>

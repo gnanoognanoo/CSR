@@ -26,6 +26,7 @@ export interface MemberOrbitSceneProps {
   reducedMotion: boolean
   pointer: { x: number; y: number }
   hover?: MemberHoverState | null
+  hoverRef?: MutableRefObject<MemberHoverState | null>
   /** 0 hides the outgoing roster; 1 brings the new roster into the orbit. */
   transition: number
   onMemberClick: (member: Member) => void
@@ -216,14 +217,15 @@ function MemberBadge({ slot, scene, visibility, shadowTexture, geometry }: { slo
   useEffect(() => () => { [backing, armor, outerTrace, innerTrace, tracks, nodes].forEach(material => material.dispose()) }, [backing, armor, outerTrace, innerTrace, tracks, nodes])
   useEffect(() => () => { shadow.dispose() }, [shadow])
   useFrame((_, delta) => {
-    const pose = getMemberBadgePose(slot.position, scene.physics.rotation, scene.physics.count, size.width, size.height, scene.focusedPosition, scene.compact, scene.pointer, visibility.current, scene.reducedMotion ? null : scene.hover)
+    const activeHover = scene.reducedMotion ? null : (scene.hoverRef ? scene.hoverRef.current : (scene.hover ?? null))
+    const pose = getMemberBadgePose(slot.position, scene.physics.rotation, scene.physics.count, size.width, size.height, scene.focusedPosition, scene.compact, scene.pointer, visibility.current, activeHover)
     if (group.current) {
       group.current.position.set(pose.x, pose.y, pose.z)
       group.current.rotation.set(pose.pitch, pose.yaw, pose.roll)
       group.current.scale.setScalar(pose.scale)
     }
     textureBlend.current += (1 - textureBlend.current) * (scene.reducedMotion ? 1 : 1 - Math.exp(-Math.min(delta, .1) * 14))
-    const hovered = scene.hover?.position === slot.position && !scene.reducedMotion ? 1 : 0
+    const hovered = activeHover?.position === slot.position ? 1 : 0
     interaction.current += (hovered - interaction.current) * (1 - Math.exp(-Math.min(delta, .1) * 12))
     const illumination = Math.min(1, pose.focus + interaction.current * .6)
     const opacity = visibility.current * (.90 + pose.frontness * .06 + pose.focus * .04)
@@ -292,8 +294,9 @@ function MemberMotion({ scene, visibility }: { scene: MemberOrbitSceneProps; vis
     visibility.current += (scene.transition - visibility.current) * blend
     scene.physics.tick(delta)
     scene.hubMotion.tick(document.hidden ? 0 : delta, scene.reducedMotion)
+    const activeHover = scene.reducedMotion ? null : (scene.hoverRef ? scene.hoverRef.current : (scene.hover ?? null))
     scene.onFrame(scene.physics.rotation, state.size.width, state.size.height,
-      projectMemberSlots(scene.physics.rotation, scene.physics.count, state.size.width, state.size.height, scene.focusedPosition, scene.compact, scene.pointer, visibility.current, scene.reducedMotion ? null : scene.hover))
+      projectMemberSlots(scene.physics.rotation, scene.physics.count, state.size.width, state.size.height, scene.focusedPosition, scene.compact, scene.pointer, visibility.current, activeHover))
   }, -2)
   return null
 }

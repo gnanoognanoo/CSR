@@ -290,12 +290,19 @@ export default function CommitteePage() {
   const [profile, setProfile] = useState<Member | null>(null);
   const [profileOrigin, setProfileOrigin] = useState<MemberProfileOrigin | null>(null);
   const [launch, setLaunch] = useState<{ member: Member; origin: MemberProfileOrigin } | null>(null);
-  const [hover, setHover] = useState<MemberHoverState | null>(null);
+  const [hoveredPos, setHoveredPos] = useState<number | null>(null);
+  const hoverRef = useRef<MemberHoverState | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [stageVisible, setStageVisible] = useState(true);
   const [dragging, setDragging] = useState(false);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const pointer = useRef({ x: 0, y: 0 });
+  const stageBounds = useRef({ left: 0, top: 0, width: 1, height: 1 });
+  const setHover = useCallback((next: MemberHoverState | null) => {
+    hoverRef.current = next;
+    const nextPos = next?.position ?? null;
+    setHoveredPos(prev => (prev === nextPos ? prev : nextPos));
+  }, []);
   const [hubMotion] = useState(createHubMotionController);
 
   const count = Math.max(1, Math.min(capacity, orbitLeaders.length));
@@ -505,8 +512,24 @@ export default function CommitteePage() {
     };
   }, [physics]);
 
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const syncBounds = () => {
+      const rect = el.getBoundingClientRect();
+      stageBounds.current = { left: rect.left, top: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+    };
+    syncBounds();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncBounds) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', syncBounds, { passive: true });
+    return () => { observer?.disconnect(); window.removeEventListener('resize', syncBounds); };
+  }, []);
+
   const pointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0 || current.current.overlayOpen || transitionPending.current) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    stageBounds.current = { left: rect.left, top: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
     setHover(null);
     suppressClick.current = false;
     physics.beginDrag();
@@ -515,12 +538,10 @@ export default function CommitteePage() {
 
   const pointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (current.current.overlayOpen || transitionPending.current) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
     if (!compact && !reducedMotion) {
-      setPointer({
-        x: ((event.clientX - bounds.left) / bounds.width) * 2 - 1,
-        y: ((event.clientY - bounds.top) / bounds.height) * 2 - 1,
-      });
+      const bounds = stageBounds.current;
+      pointer.current.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+      pointer.current.y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
     }
     const active = gesture.current;
     if (!active || active.id !== event.pointerId) return;
@@ -721,7 +742,7 @@ export default function CommitteePage() {
                   physics.cancelDrag();
                   gesture.current = null;
                 }
-                if (!gesture.current) setPointer({ x: 0, y: 0 });
+                if (!gesture.current) { pointer.current.x = 0; pointer.current.y = 0; }
                 setHover(null);
               }}
               onClickCapture={event => {
@@ -755,8 +776,8 @@ export default function CommitteePage() {
                         focusedPosition={focusedPosition}
                         compact={compact}
                         reducedMotion={reducedMotion}
-                        pointer={pointer}
-                        hover={hover}
+                        pointer={pointer.current}
+                        hoverRef={hoverRef}
                         transition={transition}
                         onMemberClick={openLeaderProfile}
                         onFrame={positionControls}
@@ -824,7 +845,7 @@ export default function CommitteePage() {
                       }}
                       className={`member-node ${
                         slot.position === focusedPosition ? 'is-focused' : ''
-                      } ${hover?.position === slot.position ? 'is-hovered' : ''} ${
+                      } ${hoveredPos === slot.position ? 'is-hovered' : ''} ${
                         leader.tier === 'founding' ? 'is-founder-badge' : ''
                       }`}
                       data-member-id={leader.id}

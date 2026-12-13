@@ -61,11 +61,18 @@ export default function MemberOrbitPage() {
   const [profile, setProfile] = useState<Member | null>(null);
   const [profileOrigin, setProfileOrigin] = useState<MemberProfileOrigin | null>(null);
   const [launch, setLaunch] = useState<{ member: Member; origin: MemberProfileOrigin } | null>(null);
-  const [hover, setHover] = useState<MemberHoverState | null>(null);
+  const [hoveredPos, setHoveredPos] = useState<number | null>(null);
+  const hoverRef = useRef<MemberHoverState | null>(null);
   const [sceneReady, setSceneReady] = useState(false);
   const [sceneFailed, setSceneFailed] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const pointer = useRef({ x: 0, y: 0 });
+  const stageBounds = useRef({ left: 0, top: 0, width: 1, height: 1 });
+  const setHover = useCallback((next: MemberHoverState | null) => {
+    hoverRef.current = next;
+    const nextPos = next?.position ?? null;
+    setHoveredPos(prev => (prev === nextPos ? prev : nextPos));
+  }, []);
   const [hubMotion] = useState(createHubMotionController);
   const count = Math.max(1, Math.min(capacity, orbitMembers.length));
   const memberStats = useMemo(() => getMemberStats(allMembers), [allMembers]);
@@ -219,12 +226,26 @@ export default function MemberOrbitPage() {
       const delta = Math.min(.05, (time - previous) / 1000);
       physics.tick(delta); hubMotion.tick(document.hidden ? 0 : delta, reducedMotion); previous = time;
       const bounds = stage.current?.getBoundingClientRect();
-      if (bounds) positionControls(physics.rotation, bounds.width, bounds.height, projectMemberSlots(physics.rotation, count, bounds.width, bounds.height, focusedPosition, compact, pointer, transition, hover));
+      if (bounds) positionControls(physics.rotation, bounds.width, bounds.height, projectMemberSlots(physics.rotation, count, bounds.width, bounds.height, focusedPosition, compact, pointer.current, transition, hoverRef.current));
       frame = requestAnimationFrame(animate);
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, [sceneReady, sceneFailed, physics, hubMotion, reducedMotion, count, focusedPosition, positionControls, compact, pointer, transition, hover]);
+  }, [sceneReady, sceneFailed, physics, hubMotion, reducedMotion, count, focusedPosition, positionControls, compact, transition]);
+
+  useEffect(() => {
+    const el = stage.current;
+    if (!el) return;
+    const syncBounds = () => {
+      const rect = el.getBoundingClientRect();
+      stageBounds.current = { left: rect.left, top: rect.top, width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
+    };
+    syncBounds();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(syncBounds) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', syncBounds, { passive: true });
+    return () => { observer?.disconnect(); window.removeEventListener('resize', syncBounds); };
+  }, []);
 
   useEffect(() => {
     const element = stage.current;
@@ -250,8 +271,11 @@ export default function MemberOrbitPage() {
   };
   const pointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (overlayOpen || transitionPending.current) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (!compact && !reducedMotion) setPointer({ x: (event.clientX - bounds.left) / bounds.width * 2 - 1, y: (event.clientY - bounds.top) / bounds.height * 2 - 1 });
+    if (!compact && !reducedMotion) {
+      const bounds = stageBounds.current;
+      pointer.current.x = (event.clientX - bounds.left) / bounds.width * 2 - 1;
+      pointer.current.y = (event.clientY - bounds.top) / bounds.height * 2 - 1;
+    }
     const active = gesture.current;
     if (!active || active.id !== event.pointerId) return;
     if (!active.moved && Math.hypot(event.clientX - active.x, event.clientY - active.y) < 5) return;
@@ -285,10 +309,10 @@ export default function MemberOrbitPage() {
     </div>
     <div className="member-orbit-region">
       <div className="member-scope-label" aria-live="polite"><p>{division?.name ?? 'CSR MEMBER ORBIT'} <span>{orbitMembers.length} MEMBERS</span></p>{division?.lead ? <small>DIVISION LEAD <strong>{division.lead}</strong></small> : <small>Explore the people behind CSR.</small>}</div>
-      <div ref={stage} className="member-orbit-stage" role="group" aria-label="Member orbit. Scroll or drag to browse. Arrow keys select the next or previous member." tabIndex={0} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)} onLostPointerCapture={event => pointerEnd(event, true)} onPointerLeave={() => { if (gesture.current && !gesture.current.moved) { physics.cancelDrag(); gesture.current = null; } if (!gesture.current) setPointer({ x: 0, y: 0 }); setHover(null); }} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }} onKeyDown={event => { if (overlayOpen) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); physics.step(event.key === 'ArrowRight' ? 1 : -1); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); focusMember(event.key === 'Home' ? orbitMembers[0] : orbitMembers[orbitMembers.length - 1]); } }}>
-        <div className="member-canvas"><ClientOnly defer><MemberSceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><MemberOrbitScene slots={slots} physics={physics} hubMotion={hubMotion} hubHover={hubHover} focusedPosition={focusedPosition} compact={compact} reducedMotion={reducedMotion} pointer={pointer} hover={hover} transition={transition} onMemberClick={openProfile} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen || transition === 0} /></Suspense></MemberSceneBoundary></ClientOnly></div>
+      <div ref={stage} className="member-orbit-stage" role="group" aria-label="Member orbit. Scroll or drag to browse. Arrow keys select the next or previous member." tabIndex={0} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={event => pointerEnd(event)} onPointerCancel={event => pointerEnd(event, true)} onLostPointerCapture={event => pointerEnd(event, true)} onPointerLeave={() => { if (gesture.current && !gesture.current.moved) { physics.cancelDrag(); gesture.current = null; } if (!gesture.current) { pointer.current.x = 0; pointer.current.y = 0; } setHover(null); }} onClickCapture={event => { if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); suppressClick.current = false; } }} onKeyDown={event => { if (overlayOpen) return; if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') { event.preventDefault(); physics.step(event.key === 'ArrowRight' ? 1 : -1); } else if (event.key === 'Home' || event.key === 'End') { event.preventDefault(); focusMember(event.key === 'Home' ? orbitMembers[0] : orbitMembers[orbitMembers.length - 1]); } }}>
+        <div className="member-canvas"><ClientOnly defer><MemberSceneBoundary onFailure={sceneUnavailable}><Suspense fallback={null}><MemberOrbitScene slots={slots} physics={physics} hubMotion={hubMotion} hubHover={hubHover} focusedPosition={focusedPosition} compact={compact} reducedMotion={reducedMotion} pointer={pointer.current} hoverRef={hoverRef} transition={transition} onMemberClick={openProfile} onFrame={positionControls} onReady={sceneLoaded} onFailure={sceneUnavailable} paused={overlayOpen || transition === 0} /></Suspense></MemberSceneBoundary></ClientOnly></div>
         <button ref={hub} className="member-hub" onClick={openMemberDirectory} aria-label="CSR-RIT — open Member Directory" aria-haspopup="dialog" aria-expanded={directoryOpen} title="Open Member Directory" onPointerDown={event => { event.stopPropagation(); suppressClick.current = false; }} onKeyDown={event => event.stopPropagation()} onPointerEnter={event => { hubHover.current.pointer = event.pointerType !== 'touch'; setHover(null); }} onPointerLeave={() => { hubHover.current.pointer = false; }} onFocus={event => { hubHover.current.focused = event.currentTarget.matches(':focus-visible'); }} onBlur={() => { hubHover.current.focused = false; }}><span className="member-hub-disc" aria-hidden="true">{[false, true].map(back => <span key={String(back)} className={`member-hub-face ${back ? 'member-hub-face-back' : ''}`}><img src="/brand/rit-emblem.png" alt=""/><strong>CSR-RIT</strong><small>MEMBER PORTFOLIO</small></span>)}</span></button>
-        <div className="member-hit-targets" style={{ opacity: transition }}>{slots.map(slot => <button key={slot.position} ref={element => { buttons.current[slot.position] = element; }} className={`member-node ${slot.position === focusedPosition ? 'is-focused' : ''} ${hover?.position === slot.position ? 'is-hovered' : ''}`} data-member-id={slot.member.id} style={{ '--accent': getDivisionAccent(slot.member).accent } as CSSProperties} aria-label={`View member portfolio: ${slot.member.name}`} aria-pressed={slot.position === focusedPosition} onPointerMove={event => { if (compact || reducedMotion || gesture.current || overlayOpen) return; const bounds = event.currentTarget.getBoundingClientRect(); setHover({ position: slot.position, x: Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1)), y: Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1)) }); }} onPointerLeave={() => setHover(null)} onFocus={() => { if (!reducedMotion) setHover({ position: slot.position, x: 0, y: 0 }); }} onBlur={() => setHover(null)} onClick={() => openProfile(slot.member)}><span className={`member-badge-label ${slot.member.name.length > 27 ? 'has-long-name' : ''}`} key={slot.member.id} aria-hidden="true"><b>{getMemberBadgeLabel(slot.member).initials}</b></span><span className="member-node-fallback"><b>{getMemberInitials(slot.member.name)}</b><small>{slot.member.division}</small></span></button>)}</div>
+        <div className="member-hit-targets" style={{ opacity: transition }}>{slots.map(slot => <button key={slot.position} ref={element => { buttons.current[slot.position] = element; }} className={`member-node ${slot.position === focusedPosition ? 'is-focused' : ''} ${hoveredPos === slot.position ? 'is-hovered' : ''}`} data-member-id={slot.member.id} style={{ '--accent': getDivisionAccent(slot.member).accent } as CSSProperties} aria-label={`View member portfolio: ${slot.member.name}`} aria-pressed={slot.position === focusedPosition} onPointerMove={event => { if (compact || reducedMotion || gesture.current || overlayOpen) return; const bounds = event.currentTarget.getBoundingClientRect(); setHover({ position: slot.position, x: Math.max(-1, Math.min(1, (event.clientX - bounds.left) / bounds.width * 2 - 1)), y: Math.max(-1, Math.min(1, (event.clientY - bounds.top) / bounds.height * 2 - 1)) }); }} onPointerLeave={() => setHover(null)} onFocus={() => { if (!reducedMotion) setHover({ position: slot.position, x: 0, y: 0 }); }} onBlur={() => setHover(null)} onClick={() => openProfile(slot.member)}><span className={`member-badge-label ${slot.member.name.length > 27 ? 'has-long-name' : ''}`} key={slot.member.id} aria-hidden="true"><b>{getMemberBadgeLabel(slot.member).initials}</b></span><span className="member-node-fallback"><b>{getMemberInitials(slot.member.name)}</b><small>{slot.member.division}</small></span></button>)}</div>
       </div>
       <span className="member-axis-label member-axis-left" aria-hidden="true">RIT / PEOPLE & POSSIBILITIES</span><span className="member-axis-label member-axis-right" aria-hidden="true">{String(wrapMemberIndex(focusStep, orbitMembers.length) + 1).padStart(3, '0')} / {orbitMembers.length}</span>
     </div>
